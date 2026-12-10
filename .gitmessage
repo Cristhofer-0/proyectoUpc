@@ -1,0 +1,17 @@
+# <tipo>(<ámbito>): <descripción corta en imperativo>
+#
+# Tipos:   feat | fix | docs | style | refactor | perf | test | build | ci | chore | revert
+# Ámbitos: frontend | backend | api | deps | docs | config
+#
+# Ejemplos:
+#   feat(backend): agregar endpoint de registro de usuarios
+#   fix(frontend): corregir validación del formulario de login
+#   chore(deps): actualizar dependencias de Angular
+#
+# Reglas del monorepo:
+#   - Un commit = un cambio lógico.
+#   - Indica siempre el ámbito para saber si toca FrontEnd o Backend.
+#   - Si el cambio cruza ambos proyectos, usa el ámbito "app" y explica en el cuerpo.
+#
+# Cuerpo (opcional): explica el PORQUÉ, no el QUÉ.
+# Pie (opcional): "Refs: #123" o "BREAKING CHANGE: ..."

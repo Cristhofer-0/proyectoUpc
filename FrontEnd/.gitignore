@@ -1,0 +1,43 @@
+# ==========================================================
+# FrontEnd — Angular
+# ==========================================================
+
+# --- Dependencias ------------------------------------------
+/node_modules
+/.pnp
+.pnp.js
+/.yarn/*
+!.yarn/patches
+!.yarn/releases
+!.yarn/plugins
+!.yarn/sdks
+!.yarn/versions
+
+# --- Build --------------------------------------------------
+/dist
+/tmp
+/out-tsc
+/bazel-out
+
+# --- Tests y cobertura -------------------------------------
+/coverage
+/.nyc_output
+
+# --- Caché de Angular --------------------------------------
+/.angular/cache
+.sass-cache/
+/connect.lock
+/libpeerconnection.log
+/testem.log
+/typings
+
+# --- IDE ----------------------------------------------------
+/.idea/
+/.vscode/*
+!/.vscode/extensions.json
+!/.vscode/settings.json
+*.iml
+
+# --- Sistema operativo -------------------------------------
+.DS_Store
+Thumbs.db

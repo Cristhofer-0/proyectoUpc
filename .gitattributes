@@ -1,0 +1,51 @@
+# ==========================================================
+# proyectoUpc — .gitattributes
+# Normaliza finales de línea y marca binarios grandes.
+# ==========================================================
+
+# --- Normalización de finales de línea ---------------------
+# Todo el texto se guarda en el repo con LF y se checkout con LF.
+# Evita el clásico "cada línea del diff" en Windows.
+* text=auto eol=lf
+
+# Excepciones que sí necesitan CRLF en Windows
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf
+*.sh   text eol=lf
+
+# --- Binarios (no deben ser normalizados) -------------------
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.pdf  binary
+*.zip  binary
+*.gz   binary
+*.jar  binary
+*.class binary
+*.woff  binary
+*.woff2 binary
+*.ttf  binary
+*.eot  binary
+
+# --- Git LFS (assets pesados) --------------------------------
+# Requiere `git lfs install` (ya ejecutado en este repo).
+*.psd   filter=lfs diff=lfs merge=lfs -text
+*.ai    filter=lfs diff=lfs merge=lfs -text
+*.sketch filter=lfs diff=lfs merge=lfs -text
+*.fig   filter=lfs diff=lfs merge=lfs -text
+*.mp4   filter=lfs diff=lfs merge=lfs -text
+*.mov   filter=lfs diff=lfs merge=lfs -text
+*.webm  filter=lfs diff=lfs merge=lfs -text
+*.png   filter=lfs diff=lfs merge=lfs -text
+*.webp  filter=lfs diff=lfs merge=lfs -text
+*.mp3   filter=lfs diff=lfs merge=lfs -text
+*.wav   filter=lfs diff=lfs merge=lfs -text
+
+# --- Archivos de diff ---------------------------------------
+*.java   diff=java
+*.ts     diff=typescript
+*.html   diff=html
+*.md     diff=markdown
+*.yml    diff=yaml
