@@ -1,8 +1,12 @@
 <button
-  [class]="'btn btn--' + variant()"
+  [class]="classes()"
   [attr.type]="type()"
-  [disabled]="disabled()"
+  [disabled]="disabled() || loading()"
+  [attr.aria-busy]="loading()"
   (click)="pressed.emit()"
 >
+  @if (loading()) {
+    <span class="btn__spinner" aria-hidden="true"></span>
+  }
   <ng-content>{{ label() }}</ng-content>
 </button>

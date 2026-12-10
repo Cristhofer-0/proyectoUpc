@@ -4,6 +4,12 @@ import { Layout } from './layout/layout';
 
 export const routes: Routes = [
   {
+    // Fuera del shell: la página de acceso ocupa toda la pantalla.
+    path: 'login',
+    title: 'Iniciar sesión',
+    loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
+  },
+  {
     path: '',
     component: Layout,
     children: [
@@ -11,11 +17,6 @@ export const routes: Routes = [
         path: '',
         title: 'proyectoUpc',
         loadComponent: () => import('./features/home/home').then((m) => m.Home),
-      },
-      {
-        path: 'login',
-        title: 'Iniciar sesión',
-        loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
       },
       {
         path: 'dashboard',

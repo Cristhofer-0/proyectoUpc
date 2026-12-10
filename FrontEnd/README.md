@@ -90,6 +90,17 @@ Cada ruta se carga con `loadComponent`, así que Angular genera un chunk aparte 
 
 El proxy está activo en `ng serve` (`angular.json` → `serve.options.proxyConfig`).
 
+Si el puerto 8080 está ocupado por otro servicio, cambia el destino en `proxy.conf.json`
+y el `apiUrl` en `src/environments/`. Spring Boot acepta el puerto por variable de entorno:
+
+```bash
+# Backend
+SERVER_PORT=8081 java -jar backend.jar
+
+# FrontEnd/proxy.conf.json
+{ "/api": { "target": "http://localhost:8081", ... } }
+```
+
 Para hablar con la API usa `ApiService` (`core/http/api-service.ts`), que ya antepone la URL base:
 
 ```ts
