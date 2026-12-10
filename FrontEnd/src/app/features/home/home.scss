@@ -1,0 +1,18 @@
+.home__title {
+  margin: 0 0 0.35rem;
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.home__lead {
+  margin: 0 0 1.75rem;
+  color: var(--color-text-muted);
+}
+
+.home__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}

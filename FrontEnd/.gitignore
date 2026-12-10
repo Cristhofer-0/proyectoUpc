@@ -1,11 +1,18 @@
-# ==========================================================
-# FrontEnd — Angular
-# ==========================================================
+# See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
 
-# --- Dependencias ------------------------------------------
+# Compiled output
+/dist
+/tmp
+/out-tsc
+/bazel-out
+
+# Node
 /node_modules
-/.pnp
-.pnp.js
+npm-debug.log
+yarn-error.log
+pnpm-debug.log*
+
+# Yarn Berry
 /.yarn/*
 !.yarn/patches
 !.yarn/releases
@@ -13,31 +20,37 @@
 !.yarn/sdks
 !.yarn/versions
 
-# --- Build --------------------------------------------------
-/dist
-/tmp
-/out-tsc
-/bazel-out
+# IDEs and editors
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
 
-# --- Tests y cobertura -------------------------------------
-/coverage
-/.nyc_output
+# Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/mcp.json
+.history/*
 
-# --- Caché de Angular --------------------------------------
+# Miscellaneous
 /.angular/cache
 .sass-cache/
 /connect.lock
+/coverage
 /libpeerconnection.log
-/testem.log
+testem.log
 /typings
+__screenshots__/
 
-# --- IDE ----------------------------------------------------
-/.idea/
-/.vscode/*
-!/.vscode/extensions.json
-!/.vscode/settings.json
-*.iml
+# Logs
+*.log
 
-# --- Sistema operativo -------------------------------------
+# System files
 .DS_Store
 Thumbs.db

@@ -1,0 +1,16 @@
+<header class="header">
+  <a class="header__brand" routerLink="/">proyectoUpc</a>
+
+  <nav class="header__nav">
+    <a routerLink="/">Inicio</a>
+    <a routerLink="/dashboard">Dashboard</a>
+  </nav>
+
+  <div class="header__spacer"></div>
+
+  @if (auth.isAuthenticated()) {
+    <button class="header__logout" type="button" (click)="logout()">Salir</button>
+  } @else {
+    <a class="header__login" routerLink="/login">Iniciar sesión</a>
+  }
+</header>

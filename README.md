@@ -4,8 +4,15 @@ Monorepo con dos proyectos: **frontend Angular** y **backend Spring Boot**.
 
 ```
 proyectoUpc/
-├── Backend/          API REST — Spring Boot (Java)
-├── FrontEnd/         SPA — Angular
+├── Backend/          API REST — Spring Boot (Java)   [pendiente]
+├── FrontEnd/         SPA — Angular 22                 [listo]
+│   ├── src/app/
+│   │   ├── core/     singletons: config, http, auth (service, interceptor, guard), models
+│   │   ├── shared/   piezas reutilizables: ui/button, ui/card, pipes
+│   │   ├── layout/   shell: header, sidebar, footer
+│   │   └── features/ áreas de negocio con lazy loading: home, auth/login, dashboard
+│   ├── src/environments/   configuración dev / prod
+│   └── proxy.conf.json     /api → localhost:8080 en desarrollo
 ├── .gitattributes    Finales de línea (LF) y binarios con Git LFS
 ├── .editorconfig     Formato consistente entre ambos proyectos
 ├── .gitignore        Reglas generales del repositorio

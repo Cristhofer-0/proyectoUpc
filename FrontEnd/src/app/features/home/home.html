@@ -1,0 +1,22 @@
+<section class="home">
+  <h1 class="home__title">proyectoUpc</h1>
+  <p class="home__lead">Frontend Angular 22 conectado a la API REST de Spring Boot.</p>
+
+  <div class="home__grid">
+    <app-card title="Frontend">
+      <p>
+        Rutas lazy, arquitectura por áreas y componentes standalone con signals. Enlazado con el
+        backend mediante <code>ApiService</code>.
+      </p>
+    </app-card>
+
+    <app-card title="Backend">
+      <p>
+        API REST en <code>Backend/</code>. En desarrollo el proxy de Angular
+        (<code>proxy.conf.json</code>) reenvía <code>/api</code> a <code>localhost:8080</code>.
+      </p>
+    </app-card>
+  </div>
+
+  <app-button label="Ir al dashboard" variant="secondary" (pressed)="openDashboard()" />
+</section>
