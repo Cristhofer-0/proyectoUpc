@@ -1,8 +1,10 @@
-import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { APP_CONFIG } from '../../../core/config/app-config';
+import { ApiHttpError } from '../../../core/http/api-error';
+import { AuthSession } from '../../../core/models/auth';
 import { Login } from './login';
 
 describe('Login', () => {
@@ -11,6 +13,11 @@ describe('Login', () => {
   let httpMock: HttpTestingController;
 
   const loginUrl = `${APP_CONFIG.apiUrl}/auth/login`;
+
+  const sesion: AuthSession = {
+    token: 'abc',
+    user: { id: '1', email: 'user@upc.edu.pe', fullName: 'A B', roles: ['SOLICITANTE'] },
+  };
 
   const fillForm = (email: string, password: string) =>
     component['form'].setValue({ email, password });
@@ -22,7 +29,7 @@ describe('Login', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([{ path: 'dashboard', children: [] }]),
+        provideRouter([{ path: '', children: [] }]),
       ],
     }).compileComponents();
 
@@ -44,7 +51,7 @@ describe('Login', () => {
   it('renderiza la marca, el encabezado y los campos', () => {
     const el = fixture.nativeElement as HTMLElement;
 
-    expect(el.querySelector('.login__wordmark')?.textContent).toContain('proyectoUpc');
+    expect(el.querySelector('.login__wordmark')?.textContent).toContain('SIGET');
     expect(el.querySelector('.login__heading')?.textContent).toContain('Acceso');
     expect(el.querySelector('label[for="email"]')).toBeTruthy();
     expect(el.querySelector('label[for="password"]')).toBeTruthy();
@@ -67,17 +74,14 @@ describe('Login', () => {
     const req = httpMock.expectOne(loginUrl);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ email: 'user@upc.edu.pe', password: '12345678' });
-    req.flush({
-      token: 'abc',
-      user: { id: '1', email: 'user@upc.edu.pe', fullName: 'A B', roles: [] },
-    });
+    req.flush({ data: sesion });
   });
 
   it('distingue credenciales incorrectas (401)', () => {
     fillForm('user@upc.edu.pe', '12345678');
 
     component['submit']();
-    httpMock.expectOne(loginUrl).flush('nope', { status: 401, statusText: 'Unauthorized' });
+    httpMock.expectOne(loginUrl).flush({ message: 'Credenciales incorrectas' }, { status: 401, statusText: 'Unauthorized' });
 
     expect(component['error']()).toContain('incorrectos');
     expect(component['submitting']()).toBe(false);
@@ -105,11 +109,7 @@ describe('Login', () => {
 
   it('distingue una respuesta que no es JSON (otro servicio en el puerto)', () => {
     // El parseo JSON ocurre en el HttpClient real, no en HttpTestingController.
-    const err = new HttpErrorResponse({
-      status: 200,
-      statusText: 'OK',
-      error: new SyntaxError('Unexpected token <'),
-    });
+    const err = new ApiHttpError(200, 'Unexpected token <');
 
     expect(component['describeError'](err)).toContain('no es válida');
   });
@@ -123,12 +123,12 @@ describe('Login', () => {
     expect(input?.getAttribute('type')).toBe('text');
   });
 
-  it('redirige al dashboard si ya hay sesión activa', () => {
-    localStorage.setItem(APP_CONFIG.tokenStorageKey, 'abc');
+  it('redirige al inicio si ya hay sesión activa', () => {
+    localStorage.setItem(APP_CONFIG.sessionStorageKey, JSON.stringify(sesion));
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     TestBed.createComponent(Login).detectChanges();
 
-    expect(navigate).toHaveBeenCalledWith(['/dashboard']);
+    expect(navigate).toHaveBeenCalledWith(['/']);
   });
 });

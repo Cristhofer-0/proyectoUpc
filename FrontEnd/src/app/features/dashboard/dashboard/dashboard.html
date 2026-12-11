@@ -1,0 +1,89 @@
+<section class="block">
+  <app-page-header
+    title="Tablero de indicadores"
+    subtitle="Indicadores de gestión del área de soporte técnico"
+  >
+    <app-date-range-filter
+      [desde]="rango().desde"
+      [hasta]="rango().hasta"
+      (aplicado)="aplicarRango($event)"
+    />
+  </app-page-header>
+
+  <!-- ============================ Indicadores ============================ -->
+  @if (cargando()) {
+    <app-loading-state
+      message="Cargando indicadores…"
+      context="Consultando el reporte del servidor"
+    />
+  } @else if (error(); as mensaje) {
+    <app-error-state
+      title="No se pudieron cargar los indicadores"
+      [message]="mensaje"
+      (retry)="aplicarRango(rango())"
+    />
+  } @else {
+    <!-- Tarjetas de KPI (CP-019). -->
+    <ul class="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-5">
+      @for (kpi of kpis(); track kpi.etiqueta) {
+        <li class="rounded-xl border border-border bg-surface p-5 shadow-sm">
+          <p class="m-0 text-[0.8rem] font-semibold tracking-wide text-text-muted uppercase">
+            {{ kpi.etiqueta }}
+          </p>
+          <p class="mt-2 mb-0 text-3xl font-extrabold {{ kpi.clases }}">{{ kpi.valor }}</p>
+          <p class="mt-2 mb-0 text-[0.8rem] text-text-muted">{{ kpi.detalle }}</p>
+        </li>
+      }
+    </ul>
+
+    <!-- ============================ Gráficos ============================== -->
+    <div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div class="rounded-xl border border-border bg-surface p-5 shadow-sm">
+        <app-bar-chart
+          titulo="Tickets por estado"
+          [datos]="seriePorEstado()"
+          sufijo=" tickets"
+        />
+      </div>
+
+      <div class="rounded-xl border border-border bg-surface p-5 shadow-sm">
+        <app-donut-chart
+          titulo="Tickets por prioridad"
+          textoCentral="tickets"
+          [datos]="seriePorPrioridad()"
+        />
+      </div>
+
+      <div class="rounded-xl border border-border bg-surface p-5 shadow-sm">
+        <app-bar-chart
+          titulo="Tickets por técnico"
+          [datos]="seriePorTecnico()"
+          orientacion="horizontal"
+          sufijo=" tickets"
+        />
+      </div>
+
+      <div class="rounded-xl border border-border bg-surface p-5 shadow-sm">
+        @if (evolucionCargando()) {
+          <app-loading-state message="Cargando evolución mensual…" />
+        } @else if (evolucionError(); as mensaje) {
+          <app-error-state
+            title="No se pudo cargar la evolución mensual"
+            [message]="mensaje"
+            (retry)="aplicarRango(rango())"
+          />
+        } @else if (serieEvolucion().length === 0) {
+          <p class="m-0 text-[0.95rem] text-text-muted">
+            No hay tickets registrados en el período seleccionado.
+          </p>
+        } @else {
+          <app-line-chart
+            titulo="Evolución mensual de tickets"
+            [datos]="serieEvolucion()"
+            sufijo=" tickets"
+          />
+        }
+      </div>
+    </div>
+  }
+</section>

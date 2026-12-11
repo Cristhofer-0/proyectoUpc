@@ -2,7 +2,9 @@ import { environment } from '../../../environments/environment';
 
 /** Constantes de la aplicación. Cambia aquí, no en los servicios. */
 export const APP_CONFIG = {
-  appName: 'proyectoUpc',
+  appName: 'SIGET',
+  appDescription: 'Sistema de Gestión de Tickets de Soporte Técnico',
   apiUrl: environment.apiUrl,
-  tokenStorageKey: 'upc.access_token',
+  /** Clave del `localStorage` donde se persiste la sesión (token + usuario + roles). */
+  sessionStorageKey: 'siget.session',
 } as const;

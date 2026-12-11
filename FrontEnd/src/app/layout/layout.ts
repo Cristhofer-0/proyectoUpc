@@ -8,7 +8,7 @@ import { Sidebar } from './sidebar/sidebar';
   selector: 'app-layout',
   imports: [RouterOutlet, Header, Sidebar, Footer],
   templateUrl: './layout.html',
-  styleUrl: './layout.scss',
+  host: { class: 'block min-h-screen' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Layout {}

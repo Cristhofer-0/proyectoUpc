@@ -1,0 +1,16 @@
+<header
+  class="mb-6 flex flex-col gap-3 border-b border-border pb-4 md:flex-row md:items-end md:justify-between"
+>
+  <div>
+    <h1 class="m-0 text-2xl font-extrabold text-text">{{ title() }}</h1>
+
+    @if (subtitle(); as detalle) {
+      <p class="m-0 mt-1 text-text-muted">{{ detalle }}</p>
+    }
+  </div>
+
+  <!-- Zona de acciones: botones, filtros o selectores de la pantalla. -->
+  <div class="flex flex-wrap items-center gap-2">
+    <ng-content />
+  </div>
+</header>

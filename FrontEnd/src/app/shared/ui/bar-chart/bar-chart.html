@@ -1,0 +1,91 @@
+<!--
+  El SVG es decorativo: los datos se exponen en la tabla `sr-only` de abajo,
+  que es la que lee el lector de pantalla. Así no se duplica la información.
+-->
+<figure class="m-0">
+  <figcaption class="mb-2 text-[0.95rem] font-semibold text-text">{{ titulo() }}</figcaption>
+
+  <svg
+    class="h-auto w-full"
+    [attr.viewBox]="viewBox()"
+    role="img"
+    [attr.aria-label]="resumen()"
+    preserveAspectRatio="xMidYMid meet"
+  >
+    @if (orientacion() === 'vertical') {
+      <!-- Rejilla y escala de valores. -->
+      @for (marca of marcas(); track marca.texto) {
+        <line
+          [attr.x1]="48"
+          [attr.x2]="624"
+          [attr.y1]="marca.y"
+          [attr.y2]="marca.y"
+          stroke="#e2e8f0"
+          stroke-width="1"
+        />
+        <text
+          [attr.x]="40"
+          [attr.y]="marca.y + 4"
+          text-anchor="end"
+          font-size="11"
+          fill="#64748b"
+        >
+          {{ marca.texto }}
+        </text>
+      }
+    }
+
+    @for (barra of barras(); track barra.etiqueta) {
+      <rect
+        [attr.x]="barra.x"
+        [attr.y]="barra.y"
+        [attr.width]="barra.ancho"
+        [attr.height]="barra.alto"
+        rx="4"
+        [attr.fill]="barra.color"
+      >
+        <title>{{ barra.etiqueta }}: {{ barra.valorTexto }}</title>
+      </rect>
+
+      <text
+        [attr.x]="barra.xValor"
+        [attr.y]="barra.yValor"
+        text-anchor="middle"
+        font-size="11"
+        font-weight="600"
+        fill="#0f172a"
+      >
+        {{ barra.valorTexto }}
+      </text>
+
+      <text
+        [attr.x]="barra.xEtiqueta"
+        [attr.y]="barra.yEtiqueta"
+        [attr.text-anchor]="orientacion() === 'vertical' ? 'middle' : 'end'"
+        font-size="11"
+        fill="#64748b"
+      >
+        {{ orientacion() === 'vertical' ? barra.etiquetaCorta : barra.etiqueta }}
+      </text>
+    }
+  </svg>
+
+  <!-- Datos del gráfico para lectores de pantalla. -->
+  <table class="sr-only">
+    <caption>{{ titulo() }}</caption>
+    <thead>
+      <tr>
+        <th scope="col">Categoría</th>
+        <th scope="col">Valor</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (barra of barras(); track barra.etiqueta) {
+        <tr>
+          <th scope="row">{{ barra.etiqueta }}</th>
+          <td>{{ barra.valor }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</figure>

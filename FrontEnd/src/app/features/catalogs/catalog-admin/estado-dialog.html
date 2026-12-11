@@ -1,0 +1,65 @@
+<h2 mat-dialog-title>
+  {{ datos.modo === 'crear' ? 'Nuevo estado' : 'Editar estado' }}
+</h2>
+
+<form [formGroup]="formulario" (ngSubmit)="guardar()">
+  <mat-dialog-content class="flex flex-col gap-1 pt-2">
+    <mat-form-field class="w-full">
+      <mat-label>Nombre</mat-label>
+      <input
+        matInput
+        formControlName="nombre"
+        autocomplete="off"
+        (input)="limpiarError('nombre')"
+      />
+      @if (errores()['nombre']; as mensaje) {
+        <mat-error>{{ mensaje }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field class="w-full">
+      <mat-label>Orden en el flujo</mat-label>
+      <input
+        matInput
+        type="number"
+        min="1"
+        step="1"
+        formControlName="orden"
+        (input)="limpiarError('orden')"
+      />
+      <mat-hint>Posición del estado en el flujo (1, 2, 3…).</mat-hint>
+      @if (errores()['orden']; as mensaje) {
+        <mat-error>{{ mensaje }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field class="w-full">
+      <mat-label>Descripción</mat-label>
+      <textarea
+        matInput
+        formControlName="descripcion"
+        rows="2"
+        (input)="limpiarError('descripcion')"
+      ></textarea>
+      @if (errores()['descripcion']; as mensaje) {
+        <mat-error>{{ mensaje }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-checkbox formControlName="activo">Estado activo</mat-checkbox>
+    <mat-checkbox formControlName="esFinal">
+      Estado final (sin transiciones de salida, salvo la reapertura)
+    </mat-checkbox>
+
+    @if (errorGeneral(); as mensaje) {
+      <p class="m-0 text-[0.9rem] text-sla-vencido" role="alert">{{ mensaje }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="ref.close()">Cancelar</button>
+    <button mat-flat-button type="submit" [disabled]="guardando()">
+      {{ guardando() ? 'Guardando…' : 'Guardar' }}
+    </button>
+  </mat-dialog-actions>
+</form>

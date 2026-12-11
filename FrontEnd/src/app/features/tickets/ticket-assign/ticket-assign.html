@@ -1,0 +1,52 @@
+<!--
+  Diálogo de asignación de tickets (E2-T4 — HU-005).
+
+  La lista de técnicos viene del directorio de usuarios; el backend es el que
+  valida que el usuario elegido tenga el rol Técnico y el que registra la
+  asignación en la bitácora.
+-->
+<h2 mat-dialog-title>
+  Asignar técnico{{ datos.codigo ? ' a ' + datos.codigo : '' }}
+</h2>
+
+<mat-dialog-content>
+  @if (cargando()) {
+    <p class="m-0 text-sm text-text-muted" role="status">Cargando técnicos…</p>
+  } @else if (tecnicos().length === 0) {
+    <p class="m-0 text-sm text-text-muted" role="status">
+      No hay técnicos activos a los que asignar el ticket.
+    </p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="confirmar()">
+      <mat-form-field class="w-full">
+        <mat-label>Técnico responsable</mat-label>
+        <mat-select formControlName="tecnicoId" (valueChange)="onTecnico($event)">
+          @for (tecnico of tecnicos(); track tecnico.id) {
+            <mat-option [value]="tecnico.id">
+              {{ tecnico.nombres }} {{ tecnico.apellidos }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </form>
+  }
+
+  @if (error(); as mensaje) {
+    <p
+      class="m-0 rounded-lg border border-sla-vencido/30 bg-sla-vencido/5 px-4 py-3 text-sm text-sla-vencido"
+      role="alert"
+    >
+      {{ mensaje }}
+    </p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <app-button label="Cancelar" variant="secondary" (pressed)="cancelar()" />
+  <app-button
+    label="Asignar"
+    [loading]="enviando()"
+    [disabled]="!puedeConfirmar() || enviando()"
+    (pressed)="confirmar()"
+  />
+</mat-dialog-actions>

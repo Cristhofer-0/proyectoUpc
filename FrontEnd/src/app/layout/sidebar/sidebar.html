@@ -1,8 +1,29 @@
-<aside class="sidebar">
-  <nav class="sidebar__nav">
-    <a routerLink="/" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">
-      Inicio
-    </a>
-    <a routerLink="/dashboard" routerLinkActive="is-active">Dashboard</a>
-  </nav>
-</aside>
+<!--
+  El enlace activo se marca con la variante `aria-[current=page]:`, que Angular
+  activa sobre el atributo `aria-current="page"` que inyecta `routerLinkActive`.
+
+  El menú se oculta por completo cuando el usuario no tiene ninguna entrada
+  permitida (por ejemplo, sin sesión iniciada).
+-->
+@if (entradas().length > 0) {
+  <aside
+    class="w-full shrink-0 border-b border-border bg-surface px-4 py-5 md:w-[220px] md:border-b-0 md:border-r"
+  >
+    <p class="mb-2 mt-0 px-3 text-xs font-semibold tracking-wide text-text-muted uppercase">
+      Navegación
+    </p>
+
+    <nav class="flex flex-col gap-1" aria-label="Menú principal">
+      @for (entrada of entradas(); track entrada.ruta) {
+        <a
+          class="rounded-lg px-3 py-2 text-text-muted no-underline transition-colors hover:bg-surface-alt hover:text-text aria-[current=page]:bg-surface-alt aria-[current=page]:font-semibold aria-[current=page]:text-primary"
+          [routerLink]="entrada.ruta"
+          routerLinkActive="is-active"
+          [routerLinkActiveOptions]="{ exact: entrada.exacto ?? false }"
+        >
+          {{ entrada.etiqueta }}
+        </a>
+      }
+    </nav>
+  </aside>
+}

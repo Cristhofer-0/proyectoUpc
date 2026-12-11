@@ -1,0 +1,65 @@
+/* ==========================================================================
+   Login — "editorial ink"
+
+   Este es el **único** fichero `.css` que queda en el proyecto, y sólo contiene
+   lo que Tailwind no cubre de forma razonable:
+
+   1. El re-mapeo de la paleta local de la pantalla de acceso sobre `:host`.
+   2. Los dos efectos decorativos de fondo: los focos de luz radiales y el
+      grano procedural (`feTurbulence`), que son pseudo-elementos con
+      `background-image` y no se pueden expresar como utilities.
+   3. Los ajustes finos de la tipografía display (`font-variation-settings`).
+
+   Todo el layout, el espaciado y los colores viven en `login.html` con
+   utilities de Tailwind.
+   ========================================================================== */
+
+:host {
+  /* La pantalla de acceso tiene su propia paleta. Se re-mapean los tokens del
+     design system sólo aquí, de modo que las utilities (`bg-surface`,
+     `text-text`, `border-border`…) se pinten con la paleta "ink".
+
+     El `!important` es necesario porque Tailwind emite los tokens de `@theme`
+     en `:root, :host`, con la misma especificidad que esta regla; sin él,
+     el orden de los estilosheets decidiría cuál gana. */
+  --color-primary: var(--color-amber) !important;
+  --color-primary-dark: var(--color-amber-deep) !important;
+  --color-surface: var(--color-ink-2) !important;
+  --color-surface-alt: var(--color-ink-3) !important;
+  --color-border: var(--color-line) !important;
+  --color-text: var(--color-bone) !important;
+  --color-text-muted: var(--color-bone-dim) !important;
+
+  font-family: var(--font-sans);
+}
+
+/* --- Atmósfera: dos focos de luz + grano ------------------------------- */
+
+.login::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60rem 42rem at 10% 4%, rgb(240 180 41 / 0.14), transparent 62%),
+    radial-gradient(48rem 38rem at 92% 96%, rgb(70 104 138 / 0.18), transparent 62%);
+  pointer-events: none;
+}
+
+.login::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.45;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.3'/%3E%3C/svg%3E");
+}
+
+/* --- Tipografía display (Fraunces) ------------------------------------- */
+
+.login__wordmark,
+.login__heading {
+  font-variation-settings:
+    'SOFT' 0,
+    'WONK' 1;
+}

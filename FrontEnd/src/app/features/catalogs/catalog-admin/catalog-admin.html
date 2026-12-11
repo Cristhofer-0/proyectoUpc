@@ -1,0 +1,296 @@
+<section class="block">
+  <app-page-header
+    title="Catálogos"
+    subtitle="Alta, edición y desactivación de las tablas de configuración del sistema"
+  />
+
+  @if (errorOperacion(); as mensaje) {
+    <p class="mb-4 rounded-lg border border-sla-vencido/30 bg-sla-vencido/5 px-4 py-3 text-[0.9rem] text-sla-vencido" role="alert">
+      {{ mensaje }}
+    </p>
+  }
+
+  <mat-tab-group class="md:mt-4">
+    <!-- ============================ Categorías ============================ -->
+    <mat-tab label="Categorías">
+      <ng-template matTabContent>
+        <div class="flex flex-col gap-4 pt-4">
+          <div class="flex justify-end">
+            <app-button label="Nueva categoría" (pressed)="abrirCategoria()" />
+          </div>
+
+          @if (categoriasCargando()) {
+            <app-loading-state
+              message="Cargando categorías…"
+              context="Consultando el catálogo del servidor"
+            />
+          } @else if (categoriasError(); as error) {
+            <app-error-state
+              title="No se pudieron cargar las categorías"
+              [message]="error"
+              (retry)="cargarCategorias()"
+            />
+          } @else if (categorias().length === 0) {
+            <app-empty-state
+              title="No hay categorías"
+              message="Crea la primera categoría para poder clasificar los tickets."
+              actionLabel="Crear categoría"
+              (action)="abrirCategoria()"
+            />
+          } @else {
+            <div class="overflow-x-auto rounded-xl border border-border bg-surface">
+              <table mat-table [dataSource]="categorias()" class="w-full">
+                <ng-container matColumnDef="nombre">
+                  <th mat-header-cell *matHeaderCellDef class="font-semibold text-text-muted">
+                    Nombre
+                  </th>
+                  <td mat-cell *matCellDef="let fila" class="font-medium text-text">
+                    {{ fila.nombre }}
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="descripcion">
+                  <th mat-header-cell *matHeaderCellDef class="font-semibold text-text-muted">
+                    Descripción
+                  </th>
+                  <td mat-cell *matCellDef="let fila" class="text-text-muted">
+                    {{ fila.descripcion || '—' }}
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="activo">
+                  <th mat-header-cell *matHeaderCellDef class="font-semibold text-text-muted">
+                    Estado
+                  </th>
+                  <td mat-cell *matCellDef="let fila">
+                    @if (fila.activo) {
+                      <span class="rounded-md bg-sla-cumplido/10 px-2 py-0.5 text-[0.8rem] font-semibold text-sla-cumplido">
+                        Activa
+                      </span>
+                    } @else {
+                      <span class="rounded-md bg-surface-alt px-2 py-0.5 text-[0.8rem] font-semibold text-text-muted">
+                        Inactiva
+                      </span>
+                    }
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="acciones">
+                  <th mat-header-cell *matHeaderCellDef class="font-semibold text-text-muted">
+                    Acciones
+                  </th>
+                  <td mat-cell *matCellDef="let fila">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <app-button
+                        label="Editar"
+                        variant="ghost"
+                        (pressed)="abrirCategoria(fila)"
+                      />
+                      <app-button
+                        [label]="fila.activo ? 'Desactivar' : 'Activar'"
+                        variant="secondary"
+                        (pressed)="alternarCategoria(fila)"
+                      />
+                    </div>
+                  </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="columnasCategoria"></tr>
+                <tr mat-row *matRowDef="let fila; columns: columnasCategoria"></tr>
+              </table>
+            </div>
+          }
+        </div>
+      </ng-template>
+    </mat-tab>
+
+    <!-- ============================ Prioridades ========================== -->
+    <mat-tab label="Prioridades">
+      <ng-template matTabContent>
+        <div class="flex flex-col gap-4 pt-4">
+          <div class="flex justify-end">
+            <app-button label="Nueva prioridad" (pressed)="abrirPrioridad()" />
+          </div>
+
+          @if (prioridadesCargando()) {
+            <app-loading-state
+              message="Cargando prioridades…"
+              context="Consultando el catálogo del servidor"
+            />
+          } @else if (prioridadesError(); as error) {
+            <app-error-state
+              title="No se pudieron cargar las prioridades"
+              [message]="error"
+              (retry)="cargarPrioridades()"
+            />
+          } @else if (prioridades().length === 0) {
+            <app-empty-state
+              title="No hay prioridades"
+              message="Crea la primera prioridad para poder asignar un SLA a los tickets."
+              actionLabel="Crear prioridad"
+              (action)="abrirPrioridad()"
+            />
+          } @else {
+            <div class="overflow-x-auto rounded-xl border border-border bg-surface">
+              <table mat-table [dataSource]="prioridades()" class="w-full">
+                <ng-container matColumnDef="nombre">
+                  <th mat-header-cell *matHeaderCellDef class="font-semibold text-text-muted">
+                    Nombre
+                  </th>
+                  <td mat-cell *matCellDef="let fila" class="font-medium text-text">
+                    {{ fila.nombre }}
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="slaHoras">
+                  <th mat-header-cell *matHeaderCellDef class="font-semibold text-text-muted">
+                    SLA
+                  </th>
+                  <td mat-cell *matCellDef="let fila" class="text-text-muted">
+                    {{ fila.slaHoras }} h
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="activo">
+                  <th mat-header-cell *matHeaderCellDef class="font-semibold text-text-muted">
+                    Estado
+                  </th>
+                  <td mat-cell *matCellDef="let fila">
+                    @if (fila.activo) {
+                      <span class="rounded-md bg-sla-cumplido/10 px-2 py-0.5 text-[0.8rem] font-semibold text-sla-cumplido">
+                        Activa
+                      </span>
+                    } @else {
+                      <span class="rounded-md bg-surface-alt px-2 py-0.5 text-[0.8rem] font-semibold text-text-muted">
+                        Inactiva
+                      </span>
+                    }
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="acciones">
+                  <th mat-header-cell *matHeaderCellDef class="font-semibold text-text-muted">
+                    Acciones
+                  </th>
+                  <td mat-cell *matCellDef="let fila">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <app-button
+                        label="Editar"
+                        variant="ghost"
+                        (pressed)="abrirPrioridad(fila)"
+                      />
+                      <app-button
+                        [label]="fila.activo ? 'Desactivar' : 'Activar'"
+                        variant="secondary"
+                        (pressed)="alternarPrioridad(fila)"
+                      />
+                    </div>
+                  </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="columnasPrioridad"></tr>
+                <tr mat-row *matRowDef="let fila; columns: columnasPrioridad"></tr>
+              </table>
+            </div>
+          }
+        </div>
+      </ng-template>
+    </mat-tab>
+
+    <!-- ============================== Estados ============================ -->
+    <mat-tab label="Estados">
+      <ng-template matTabContent>
+        <div class="flex flex-col gap-4 pt-4">
+          <div class="flex justify-end">
+            <app-button label="Nuevo estado" (pressed)="abrirEstado()" />
+          </div>
+
+          @if (estadosCargando()) {
+            <app-loading-state
+              message="Cargando estados…"
+              context="Consultando el catálogo del servidor"
+            />
+          } @else if (estadosError(); as error) {
+            <app-error-state
+              title="No se pudieron cargar los estados"
+              [message]="error"
+              (retry)="cargarEstados()"
+            />
+          } @else if (estados().length === 0) {
+            <app-empty-state
+              title="No hay estados"
+              message="Crea el primer estado del flujo de vida del ticket."
+              actionLabel="Crear estado"
+              (action)="abrirEstado()"
+            />
+          } @else {
+            <div class="overflow-x-auto rounded-xl border border-border bg-surface">
+              <table mat-table [dataSource]="estados()" class="w-full">
+                <ng-container matColumnDef="nombre">
+                  <th mat-header-cell *matHeaderCellDef class="font-semibold text-text-muted">
+                    Nombre
+                  </th>
+                  <td mat-cell *matCellDef="let fila" class="font-medium text-text">
+                    {{ fila.nombre }}
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="orden">
+                  <th mat-header-cell *matHeaderCellDef class="font-semibold text-text-muted">
+                    Orden
+                  </th>
+                  <td mat-cell *matCellDef="let fila" class="text-text-muted">{{ fila.orden }}</td>
+                </ng-container>
+
+                <ng-container matColumnDef="esFinal">
+                  <th mat-header-cell *matHeaderCellDef class="font-semibold text-text-muted">
+                    ¿Final?
+                  </th>
+                  <td mat-cell *matCellDef="let fila" class="text-text-muted">
+                    {{ fila.esFinal ? 'Sí' : 'No' }}
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="activo">
+                  <th mat-header-cell *matHeaderCellDef class="font-semibold text-text-muted">
+                    Estado
+                  </th>
+                  <td mat-cell *matCellDef="let fila">
+                    @if (fila.activo) {
+                      <span class="rounded-md bg-sla-cumplido/10 px-2 py-0.5 text-[0.8rem] font-semibold text-sla-cumplido">
+                        Activo
+                      </span>
+                    } @else {
+                      <span class="rounded-md bg-surface-alt px-2 py-0.5 text-[0.8rem] font-semibold text-text-muted">
+                        Inactivo
+                      </span>
+                    }
+                  </td>
+                </ng-container>
+
+                <ng-container matColumnDef="acciones">
+                  <th mat-header-cell *matHeaderCellDef class="font-semibold text-text-muted">
+                    Acciones
+                  </th>
+                  <td mat-cell *matCellDef="let fila">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <app-button label="Editar" variant="ghost" (pressed)="abrirEstado(fila)" />
+                      <app-button
+                        [label]="fila.activo ? 'Desactivar' : 'Activar'"
+                        variant="secondary"
+                        (pressed)="alternarEstado(fila)"
+                      />
+                    </div>
+                  </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="columnasEstado"></tr>
+                <tr mat-row *matRowDef="let fila; columns: columnasEstado"></tr>
+              </table>
+            </div>
+          }
+        </div>
+      </ng-template>
+    </mat-tab>
+  </mat-tab-group>
+</section>

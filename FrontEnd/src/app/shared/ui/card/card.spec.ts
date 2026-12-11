@@ -20,13 +20,13 @@ describe('Card', () => {
     fixture.componentRef.setInput('title', 'Frontend');
     fixture.detectChanges();
 
-    const title = (fixture.nativeElement as HTMLElement).querySelector('.card__title');
+    const title = (fixture.nativeElement as HTMLElement).querySelector('h3');
     expect(title?.textContent).toContain('Frontend');
   });
 
   it('omite el título si no se le pasa', () => {
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('.card__title')).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('h3')).toBeNull();
   });
 });

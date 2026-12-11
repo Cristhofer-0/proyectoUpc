@@ -1,0 +1,79 @@
+<!--
+  Bitácora del ticket (E2-T6 — HU-007).
+
+  Línea de tiempo **cronológica** (CP-017): cada intervención con su autor,
+  su fecha y su hora y su tipo. Debajo, el formulario para registrar un
+  avance (PM-05).
+-->
+@if (cargando()) {
+  <app-loading-state message="Cargando bitácora…" context="Historial de intervenciones" />
+} @else if (error(); as mensaje) {
+  <app-error-state
+    [message]="mensaje"
+    title="No se pudo cargar la bitácora"
+    actionLabel="Reintentar"
+    (retry)="recargar()"
+  />
+} @else if (lineaTiempo().length === 0) {
+  <app-empty-state
+    title="Sin intervenciones"
+    message="Este ticket todavía no tiene asignaciones, cambios de estado ni comentarios registrados."
+  />
+} @else {
+  <ol class="m-0 flex flex-col gap-0 border-l-2 border-border pl-6">
+    @for (entrada of lineaTiempo(); track entrada.id) {
+      <li class="relative pb-6 last:pb-0">
+        <span
+          class="absolute top-1.5 -left-[1.95rem] size-3 rounded-full border-2 border-surface bg-primary"
+          aria-hidden="true"
+        ></span>
+
+        <p class="m-0 flex flex-wrap items-center gap-2">
+          <span class="font-semibold text-text">{{ entrada.autor.nombre }}</span>
+          <span
+            class="rounded-full border border-border bg-surface-alt px-2 py-0.5 text-xs font-semibold text-text-muted"
+          >
+            {{ etiquetaTipo(entrada.tipo) }}
+          </span>
+          <time class="text-sm text-text-muted" [attr.datetime]="entrada.fechaHora">
+            {{ entrada.fechaHora | date: 'dd/MM/yyyy HH:mm' }}
+          </time>
+        </p>
+
+        @if (entrada.comentario) {
+          <p class="m-0 mt-1 text-sm leading-relaxed text-text">{{ entrada.comentario }}</p>
+        }
+      </li>
+    }
+  </ol>
+}
+
+<form class="mt-6" [formGroup]="form" (ngSubmit)="registrar()">
+  <h3 class="m-0 mb-3 text-base font-bold text-text">Registrar un avance</h3>
+
+  <mat-form-field class="w-full">
+    <mat-label>Comentario</mat-label>
+    <textarea
+      matInput
+      formControlName="comentario"
+      rows="3"
+      placeholder="Escribe el avance o la aclaración que queda registrada"
+    ></textarea>
+  </mat-form-field>
+
+  @if (errorRegistro(); as mensaje) {
+    <p
+      class="m-0 mb-3 rounded-lg border border-sla-vencido/30 bg-sla-vencido/5 px-4 py-3 text-sm text-sla-vencido"
+      role="alert"
+    >
+      {{ mensaje }}
+    </p>
+  }
+
+  <app-button
+    type="submit"
+    label="Registrar comentario"
+    [loading]="registrando()"
+    [disabled]="registrando()"
+  />
+</form>

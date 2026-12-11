@@ -1,0 +1,47 @@
+<!--
+  Diálogo de reapertura de tickets (E2-T4 — HU-010).
+
+  El motivo es obligatorio: el backend lo exige y queda registrado en la
+  bitácora del ticket.
+-->
+<h2 mat-dialog-title>
+  Reabrir ticket{{ datos.codigo ? ' ' + datos.codigo : '' }}
+</h2>
+
+<mat-dialog-content>
+  <p class="m-0 mb-4 text-sm text-text-muted">
+    Al reabrir, el ticket vuelve al estado «Reabierto» y la bitácora registra
+    el motivo de la reapertura.
+  </p>
+
+  <form [formGroup]="form" (ngSubmit)="confirmar()">
+    <mat-form-field class="w-full">
+      <mat-label>Motivo de la reapertura</mat-label>
+      <textarea
+        matInput
+        formControlName="motivo"
+        rows="4"
+        placeholder="Explica por qué el caso sigue sin resolverse"
+      ></textarea>
+    </mat-form-field>
+  </form>
+
+  @if (error(); as mensaje) {
+    <p
+      class="m-0 rounded-lg border border-sla-vencido/30 bg-sla-vencido/5 px-4 py-3 text-sm text-sla-vencido"
+      role="alert"
+    >
+      {{ mensaje }}
+    </p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <app-button label="Cancelar" variant="secondary" (pressed)="cancelar()" />
+  <app-button
+    label="Reabrir"
+    [loading]="enviando()"
+    [disabled]="enviando()"
+    (pressed)="confirmar()"
+  />
+</mat-dialog-actions>

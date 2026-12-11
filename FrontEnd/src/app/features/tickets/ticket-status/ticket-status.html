@@ -1,0 +1,64 @@
+<!--
+  Diálogo de cambio de estado (E2-T5 — HU-006).
+
+  Sólo se ofrecen los estados destino que el servidor declara permitidos
+  (`transicionesPermitidas`), de modo que la interfaz no puede proponer una
+  transición inválida. Si el servidor la rechaza con un 409, el mensaje de la
+  regla incumplida se muestra aquí y el diálogo sigue abierto.
+-->
+<h2 mat-dialog-title>
+  Cambiar el estado{{ datos.codigo ? ' de ' + datos.codigo : '' }}
+</h2>
+
+<mat-dialog-content>
+  <p class="m-0 mb-4 text-sm text-text-muted">
+    Estado actual:
+    <span class="font-semibold text-text">{{ datos.estadoActual }}</span>
+  </p>
+
+  @if (datos.transicionesPermitidas.length === 0) {
+    <p class="m-0 text-sm text-text-muted" role="status">
+      No hay transiciones disponibles desde el estado actual.
+    </p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="confirmar()">
+      <mat-form-field class="w-full">
+        <mat-label>Nuevo estado</mat-label>
+        <mat-select [value]="destino()" (valueChange)="onDestino($event)">
+          @for (opcion of datos.transicionesPermitidas; track opcion) {
+            <mat-option [value]="opcion">{{ opcion }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field class="w-full">
+        <mat-label>Comentario (opcional)</mat-label>
+        <textarea
+          matInput
+          formControlName="comentario"
+          rows="3"
+          placeholder="Registra el avance en la bitácora del ticket"
+        ></textarea>
+      </mat-form-field>
+    </form>
+  }
+
+  @if (error(); as mensaje) {
+    <p
+      class="m-0 rounded-lg border border-sla-vencido/30 bg-sla-vencido/5 px-4 py-3 text-sm text-sla-vencido"
+      role="alert"
+    >
+      {{ mensaje }}
+    </p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <app-button label="Cancelar" variant="secondary" (pressed)="cancelar()" />
+  <app-button
+    label="Aplicar cambio"
+    [loading]="enviando()"
+    [disabled]="!puedeConfirmar() || enviando()"
+    (pressed)="confirmar()"
+  />
+</mat-dialog-actions>

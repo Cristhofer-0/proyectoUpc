@@ -1,9 +1,9 @@
-<div class="layout">
+<div class="flex min-h-screen flex-col">
   <app-header />
 
-  <div class="layout__body">
+  <div class="flex flex-1 flex-col md:flex-row">
     <app-sidebar />
-    <main class="layout__content">
+    <main class="w-full max-w-[1100px] flex-1 p-7">
       <router-outlet />
     </main>
   </div>

@@ -1,0 +1,33 @@
+<div
+  class="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-surface px-6 py-12 text-center"
+>
+  <!-- Icono decorativo: el significado lo transmite el titular. -->
+  <span
+    class="flex size-11 items-center justify-center rounded-full bg-surface-alt text-text-muted"
+    aria-hidden="true"
+  >
+    <svg
+      class="size-6"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M4 7h16v12H4z" />
+      <path d="M4 7l4-3h8l4 3" />
+      <path d="M9 12h6" />
+    </svg>
+  </span>
+
+  <h3 class="m-0 text-lg font-bold text-text">{{ title() }}</h3>
+
+  @if (message(); as detalle) {
+    <p class="m-0 max-w-md text-[0.95rem] text-text-muted">{{ detalle }}</p>
+  }
+
+  @if (actionLabel(); as etiqueta) {
+    <app-button class="mt-1" [label]="etiqueta" variant="primary" (pressed)="action.emit()" />
+  }
+</div>

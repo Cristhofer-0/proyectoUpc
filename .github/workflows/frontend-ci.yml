@@ -1,0 +1,143 @@
+# =============================================================================
+# Pipeline de integración continua del frontend de SIGET
+# =============================================================================
+# Ejercita los tres controles de calidad exigidos por el enunciado:
+#   1. Build de producción (`npm run build`).
+#   2. Pruebas unitarias con cobertura (`npm run test:coverage`).
+#   3. Análisis estático (ESLint + SonarQube).
+#
+# Notas de mantenimiento:
+# - El target `lint` de `angular.json` lo añade `ng add @angular-eslint/schematics`.
+#   Si se elimina ese target, el job `lint` fallará con "Cannot find lint target".
+# - El script `test:coverage` debe existir en `package.json`
+#   (`ng test --watch=false --coverage`).
+# - El escaneo de SonarQube necesita los secrets `SONAR_TOKEN` y
+#   `SONAR_HOST_URL` configurados en el repositorio (Settings > Secrets and
+#   variables > Actions). Nunca se escriben en claro.
+# -----------------------------------------------------------------------------
+
+name: Frontend CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop]
+
+# Si llega un commit nuevo mientras corre el pipeline, se cancela el anterior
+# para no gastar runners con resultados obsoletos.
+concurrency:
+  group: frontend-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Permisos mínimos: sólo lectura del código y de los pull requests.
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  # Versión de Node con la que se compila y se prueban las aplicaciones.
+  NODE_VERSION: '24'
+
+jobs:
+  build-and-test:
+    name: Build y pruebas con cobertura
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: FrontEnd
+    steps:
+      - name: Obtener el código
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          # La caché de npm se guarda en `node_modules/.cache`, no en la raíz
+          # del repositorio.
+          cache: npm
+          cache-dependency-path: FrontEnd/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Compilar la aplicación (build de producción)
+        run: npm run build
+
+      - name: Ejecutar las pruebas con cobertura
+        # Falla si la cobertura baja del umbral definido en `angular.json`
+        # (coverageThresholds).
+        run: npm run test:coverage
+
+      - name: Publicar el informe de cobertura
+        # El job de SonarQube corre en otro runner: el informe `lcov.info` se
+        # guarda como artefacto para poder descargarlo allí.
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: FrontEnd/coverage
+          if-no-files-found: warn
+
+  lint:
+    name: Análisis estático (ESLint)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: FrontEnd
+    steps:
+      - name: Obtener el código
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: FrontEnd/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Ejecutar ESLint
+        # El target `lint` lo crea `ng add @angular-eslint/schematics`.
+        run: npx ng lint
+
+  sonar:
+    name: Análisis de calidad (SonarQube)
+    # El escaneo necesita la cobertura generada por el job de pruebas.
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: FrontEnd
+    steps:
+      - name: Obtener el código
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: FrontEnd/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Descargar el informe de cobertura
+        # El escaneo lee `coverage/upc-frontend/lcov.info` (ver
+        # `sonar-project.properties`).
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage
+          path: FrontEnd/coverage
+
+      - name: SonarQube Scan
+        uses: sonarsource/sonarqube-scan-action@v8
+        env:
+          # Credenciales: sólo se referencian como secrets del repositorio.
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+          # La versión analizada es el commit que se está construyendo.
+          SONAR_PROJECT_VERSION: ${{ github.sha }}

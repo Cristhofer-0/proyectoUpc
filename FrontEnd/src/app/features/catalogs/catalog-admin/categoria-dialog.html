@@ -1,0 +1,46 @@
+<h2 mat-dialog-title>
+  {{ datos.modo === 'crear' ? 'Nueva categoría' : 'Editar categoría' }}
+</h2>
+
+<form [formGroup]="formulario" (ngSubmit)="guardar()">
+  <mat-dialog-content class="flex flex-col gap-1 pt-2">
+    <mat-form-field class="w-full">
+      <mat-label>Nombre</mat-label>
+      <input
+        matInput
+        formControlName="nombre"
+        autocomplete="off"
+        (input)="limpiarError('nombre')"
+      />
+      @if (errores()['nombre']; as mensaje) {
+        <mat-error>{{ mensaje }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field class="w-full">
+      <mat-label>Descripción</mat-label>
+      <textarea
+        matInput
+        formControlName="descripcion"
+        rows="2"
+        (input)="limpiarError('descripcion')"
+      ></textarea>
+      @if (errores()['descripcion']; as mensaje) {
+        <mat-error>{{ mensaje }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-checkbox formControlName="activo">Categoría activa</mat-checkbox>
+
+    @if (errorGeneral(); as mensaje) {
+      <p class="m-0 text-[0.9rem] text-sla-vencido" role="alert">{{ mensaje }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="ref.close()">Cancelar</button>
+    <button mat-flat-button type="submit" [disabled]="guardando()">
+      {{ guardando() ? 'Guardando…' : 'Guardar' }}
+    </button>
+  </mat-dialog-actions>
+</form>
