@@ -51,7 +51,7 @@ frontend y backend avancen en paralelo sin bloqueos y sin rehacer la integració
 
 | # | Brecha | Impacto en el documento | Tarea |
 |---|---|---|---|
-| B1 | **No hay Angular Material** | Cap. II lo declara como tecnología de frontend | E0-T3 |
+| B1 | **No hay Tailwind CSS v4 ni Angular Material** | Cap. II nombra Angular Material; el proyecto se estiliza con Tailwind | E0-T3 |
 | B2 | **No hay `ErrorInterceptor`** | §5.1.1 lo lista en `core/`; §5.1.3 Tabla 3 | E0-T6 |
 | B3 | **No hay `RoleGuard` ni roles en sesión** | Roles solicitante/técnico/coordinador/administrador | E0-T5, E0-T7 |
 | B4 | **Falta `shared/`**: carga, vacío, error, paginador | §5.1.1 Tabla 1 | E1 |
@@ -82,54 +82,75 @@ frontend y backend avancen en paralelo sin bloqueos y sin rehacer la integració
 
 ## 3. Decisiones de arquitectura
 
-### 3.1 Angular Material: cómo se introduce sin perder el diseño actual
+### 3.1 Angular Material + Tailwind CSS v4: cómo se introducen
 
-El enunciado nombra Angular Material (botones, tablas, tarjetas, diálogos). El proyecto tiene un
-design system propio (`app-button`, `app-card`, variables CSS en `styles.scss`).
+El enunciado nombra Angular Material (botones, tablas, tarjetas, diálogos) y el proyecto se
+implementa con **Tailwind CSS v4** como sistema de estilos. Ambos son complementarios: Tailwind
+resuelve el layout y el estilo utilitario; Material aporta los componentes de UI con
+comportamiento que no conviene reimplementar (tabla con ordenamiento, paginador, diálogos,
+datepicker, snackbar).
 
-**Decisión:** Angular Material es la librería base de las features nuevas, y los componentes
-propios existentes se **re-enderizan sobre primitivas Material** para no tener dos lenguajes
-visuales:
+**Decisión:** Tailwind v4 es la fuente de verdad del estilo. Material se integra como
+**librería de componentes**, con su tema en **CSS puro** (sin SCSS).
 
-| Necesidad | Material | Nota |
-|---|---|---|
-| Tabla de tickets, catálogos, usuarios | `MatTable` + `MatSort` | `MatTableDataSource` se evita: los datos son paginados por el backend, se usa `[dataSource]` manual |
-| Paginador | `MatPaginator` (envuelto en `shared/paginator/`) | Requisito explícito de la Tabla 1 del doc |
-| Diálogos (asignar, cambiar estado, confirmar, catálogos) | `MatDialog` | |
-| Formularios | `MatFormField`, `MatInput`, `MatSelect`, `MatDatepicker`, `MatAutocomplete` | Coherente con `ReactiveFormsModule` ya usado |
-| Estados y prioridades | `MatChip` / `MatChips` | Legible en tabla y en detalle |
-| Avisos | `MatSnackBar` | Confirmaciones de la Tabla 3 |
-| Carga / vacío / error | Componentes propios `shared/` (E1) | Material no los trae; el doc los pide explícitos |
-| Gráficos del tablero | `ng2-charts@11` + `chart.js@4` | Única dependencia extra de runtime; compatible con Angular ≥ 22 |
+| Necesidad | Implementación |
+|---|---|
+| Layout, espaciado, tipografía, color, responsive | **Tailwind v4** (utilities en las plantillas) |
+| Tokens de diseño del proyecto | `@theme` de Tailwind v4 en `src/styles.scss` |
+| Tabla de tickets, catálogos, usuarios | `MatTable` + `MatSort` (ordenamiento con datos paginados por el backend) |
+| Paginador | `MatPaginator` (envuelto en `shared/paginator/`) |
+| Diálogos (asignar, cambiar estado, confirmar) | `MatDialog` |
+| Formularios | `MatFormField`, `MatInput`, `MatSelect`, `MatDatepicker` |
+| Estados y prioridades | `MatChip` |
+| Avisos y confirmaciones | `MatSnackBar` |
+| Carga / vacío / error | Componentes propios `shared/` con Tailwind (el doc los pide explícitos) |
+| Gráficos del tablero | `ng2-charts@11` + `chart.js@4` |
 
-**Tema:** se define un tema M3 en `src/styles.scss` con `mat.theme()`:
+**Configuración (verificada empíricamente en este repositorio):**
 
-```scss
-@use '@angular/material' as mat;
+- `tailwindcss@4.3.5` + `@tailwindcss/postcss@4.3.5` + `postcss@8.5.6` en `devDependencies`.
+- `.postcssrc.json` en la raíz del frontend:
+  ```json
+  { "plugins": { "@tailwindcss/postcss": {} } }
+  ```
+  Angular 22 detecta `postcss.config.json` y `.postcssrc.json` automáticamente. Ojo: si existe un
+  `postcss.config.json`/`.postcssrc.json`, Angular **desactiva** su soporte nativo de Tailwind
+  (`getTailwindConfig` sólo se usa cuando no hay config de PostCSS propia), por eso la config
+  anterior es la correcta y la única.
+- `src/styles.scss`:
+  ```scss
+  @import 'tailwindcss';
+  @import '@angular/material/prebuilt-themes/azure-blue.css';
 
-html {
-  @include mat.theme((
-    color: (
-      primary: mat.$azure-palette,
-      tertiary: mat.$blue-palette,
-    ),
-    typography: 'IBM Plex Sans',
-    density: 0,
-  ));
-}
-```
+  @theme {
+    --color-primary: #1d4ed8;
+    --color-primary-dark: #1e40af;
+    --color-surface: #ffffff;
+    --color-surface-alt: #f1f5f9;
+    --color-border: #e2e8f0;
+    --color-text: #0f172a;
+    --color-text-muted: #64748b;
+  }
+  ```
+  El tema de Material 22 se importa como **CSS prebuilt** (`prebuilt-themes/azure-blue.css`), que
+  sólo emite las variables `--mat-sys-*`. Así **no hace falta el mixin Sass `mat.theme()`** ni
+  ningún fichero `.scss` de theming: todo el styling vive en Tailwind.
+- **Comprobado en este repo**: con esta configuración el build compila Material (`MatCard`,
+  `MatTable`, `MatPaginator`) y Tailwind a la vez, Tailwind escanea las plantillas `.html` de los
+  componentes y genera las utilities, y el bundle CSS contiene a la vez el preflight de Tailwind
+  y las variables `--mat-sys-*` de Material.
 
-El tema emite variables `--mat-sys-*`; los tokens del proyecto (`--color-primary`, `--color-surface`,
-…) se **mapean a los `--mat-sys-*`** para que login, layout y features compartan paleta. Los colores
-por estado/prioridad (Alta/Media/Baja, SLA vencido/cumplido) se declaran como variables propias y se
-reutilizan en chips, badges y gráficos.
+**Sobre el tema de Material:** `azure-blue` es el prebuilt más cercano a la paleta actual del
+proyecto (`--color-primary: #1d4ed8`). Los colores de estado/prioridad (Alta/Media/Baja, SLA
+vencido/cumplido) se declaran como tokens propios en `@theme` y se reutilizan en chips, badges y
+gráficos.
 
-> **Animaciones:** Material v22 ya **no** declara `@angular/animations` como peer y `ng add` elimina
-> esa dependencia. Los componentes animan con CSS nativo. Esto encaja con el proyecto, que es
-> **zoneless** (sin `zone.js`): no hay que añadir `provideAnimationsAsync()` ni instalar el paquete
-> de animaciones.
+**Animaciones:** Material v22 ya **no** declara `@angular/animations` como peer y `ng add` elimina
+esa dependencia; los componentes animan con CSS nativo. No hay que añadir `provideAnimationsAsync()`
+ni instalar el paquete de animaciones. Además, el proyecto es **zoneless** (sin `zone.js`).
 
-**Coste:** +2 paquetes (`@angular/material`, `@angular/cdk`) y +2 (`ng2-charts`, `chart.js`).
+**Coste:** +3 paquetes de dev (Tailwind + PostCSS), +2 de runtime (`@angular/material`,
+`@angular/cdk`) y +2 (`ng2-charts`, `chart.js`).
 **Riesgo:** el `budgets` de producción (500 kB warning / 1 MB error) puede saltar al añadir Material;
 mitigación en E5-T5 (subir budgets de forma justificada y verificar el *bundle* por ruta, ya que
 todo es lazy).
@@ -292,7 +313,7 @@ definición de roles del capítulo I (Daniel, Cristhofer, Jhon, Yaneli).
 |---|---|---|---|---|
 | E0-T1 | **Contrato de API**: redactar `postman/openapi/siget.yaml` (OpenAPI 3.1) + colección Postman con los 14 endpoints, variables `baseUrl`/`token`, y tests de los códigos HTTP de la Tabla 3 | todas | Daniel | `postman spec lint` sin errores; la colección corre contra un stub y devuelve 401 sin token |
 | E0-T2 | **Rebranding a SIGET**: `APP_CONFIG.appName`, login (wordmark "SIGET", tagline "Sistema de Gestión de Tickets de Soporte Técnico"), header, footer, `index.html` (title, favicon) | HU-001 | Cristhofer | No queda la cadena "proyectoUpc" ni "gestión académica" en `src/` |
-| E0-T3 | **Angular Material**: instalar `@angular/material@22.3.3` + `@angular/cdk@22.3.3` (versión exacta exigida por el peer de Material, y alineada con `@angular/core@22.3.3` del proyecto), tema M3 en `styles.scss` con `mat.theme()` mapeado a las variables CSS. **No** añadir `@angular/animations` ni `provideAnimationsAsync()`: desde Material v21.2 el peer de animaciones se eliminó y los componentes animan con CSS nativo, lo que además es **compatible con el modo zoneless** del proyecto (sin `zone.js`) | transversal | Yaneli | `npm run build` sin errores; el tema aplica a `app-button`/`app-card` tras re-estilizado; `package.json` no gana dependencia de animaciones |
+| E0-T3 | **Tailwind v4 + Angular Material**: `tailwindcss@4.3.5` + `@tailwindcss/postcss@4.3.5` + `postcss@8.5.6` (dev) y `@angular/material@22.3.3` + `@angular/cdk@22.3.3` (pin exacto). Crear `.postcssrc.json` y `src/styles.scss` con `@import 'tailwindcss'` + `@import '@angular/material/prebuilt-themes/azure-blue.css'` + bloque `@theme` con los tokens del proyecto. **Sin Sass y sin `mat.theme()`**: el tema de Material va como CSS prebuilt. Migrar los estilos de `app-button`/`app-card` y del resto de componentes a utilities de Tailwind | transversal | Yaneli | `npm run build` sin errores; el CSS emitido contiene preflight de Tailwind y `--mat-sys-*` de Material; ninguna regla de estilo queda en `.scss` de componente salvo lo que Tailwind no cubra |
 | E0-T4 | **API base**: añadir `patch()` y `delete()` ya existente; soporte de query params repetidos/array; `ApiService` sobre el sobre `{data}` con unwrap opcional | transversal | Daniel | Tests unitarios de `ApiService` cubren GET con filtros, POST, PUT, PATCH y DELETE |
 | E0-T5 | **`RoleGuard`** + roles en la sesión: `AuthService` persiste `{token, user}`; expone `user`, `roles`, `hasRole()`; el login guarda también el usuario | HU-001 | Cristhofer | Un usuario técnico no entra a `/admin/usuarios` (redirige a `/403`); la sesión sobrevive a un F5 |
 | E0-T6 | **`ErrorInterceptor`** que traduce los códigos HTTP a comportamiento de UI (Tabla 3 del doc) | transversal | Daniel | Test por cada código: 200/201, 400, 401, 403, 404, 409, 5xx |
@@ -466,7 +487,7 @@ En `environment.ts` (producción) `apiUrl` sigue siendo `/api` → mismo origen,
 **Dependencias críticas (bloqueos):**
 1. **E0-T1 (contrato)** bloquea todo lo demás: sin OpenAPI/Postman el backend no fija respuestas y
    el frontend no puede tipar los modelos (E1-T3).
-2. **E0-T3 (Material)** bloquea la maquetación de cualquier pantalla nueva.
+2. **E0-T3 (Tailwind + Material)** bloquea la maquetación de cualquier pantalla nueva.
 3. **E5-T1 (cobertura)** cierra el Sprint 3; los umbrales se fijan **altos desde el Sprint 1**
    (tests accompany a cada feature) para no acumular deuda.
 
@@ -503,7 +524,7 @@ En `environment.ts` (producción) `apiUrl` sigue siendo `/api` → mismo origen,
 ## 12. Primer paso inmediato
 
 1. Acordar y versionar el contrato de API (E0-T1) — es la dependencia que desbloquea a los dos equipos.
-2. Instalar Angular Material y aplicar el tema (E0-T3).
+2. Instalar Tailwind v4 + Angular Material y aplicar el tema (E0-T3).
 3. Cerrar la sesión con roles + `RoleGuard` (E0-T5, E0-T6) — sin esto, ninguna pantalla con
    permisos puede cerrarse.
 4. Re-branding a SIGET (E0-T2), para que toda evidencia capturada desde el primer día sea la definitiva.

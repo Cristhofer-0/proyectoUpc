@@ -6,7 +6,7 @@ import { Card } from '../../shared/ui/card/card';
   selector: 'app-dashboard',
   imports: [RouterLink, Card],
   templateUrl: './dashboard.html',
-  styleUrl: './dashboard.scss',
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Dashboard {}

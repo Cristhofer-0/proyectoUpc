@@ -1,8 +1,23 @@
-<aside class="sidebar">
-  <nav class="sidebar__nav">
-    <a routerLink="/" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">
+<!--
+  El enlace activo se marca con la variante `aria-[current=page]:`, que Angular
+  activa sobre el atributo `aria-current="page"` que inyecta `routerLinkActive`.
+-->
+<aside class="w-[220px] shrink-0 border-r border-border bg-surface px-4 py-5">
+  <nav class="flex flex-col gap-1">
+    <a
+      class="rounded-lg px-3 py-2 text-text-muted no-underline transition-colors hover:bg-surface-alt hover:text-text aria-[current=page]:bg-surface-alt aria-[current=page]:font-semibold aria-[current=page]:text-primary"
+      routerLink="/"
+      routerLinkActive="is-active"
+      [routerLinkActiveOptions]="{ exact: true }"
+    >
       Inicio
     </a>
-    <a routerLink="/dashboard" routerLinkActive="is-active">Dashboard</a>
+    <a
+      class="rounded-lg px-3 py-2 text-text-muted no-underline transition-colors hover:bg-surface-alt hover:text-text aria-[current=page]:bg-surface-alt aria-[current=page]:font-semibold aria-[current=page]:text-primary"
+      routerLink="/dashboard"
+      routerLinkActive="is-active"
+    >
+      Tablero
+    </a>
   </nav>
 </aside>

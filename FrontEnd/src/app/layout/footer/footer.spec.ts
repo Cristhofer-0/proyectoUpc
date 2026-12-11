@@ -16,9 +16,9 @@ describe('Footer', () => {
     expect(component).toBeTruthy();
   });
 
-  it('muestra el nombre del proyecto', () => {
+  it('muestra el nombre del producto', () => {
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('proyectoUpc');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('SIGET');
   });
 });

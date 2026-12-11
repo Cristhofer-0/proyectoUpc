@@ -48,10 +48,10 @@ jobs:
         working-directory: FrontEnd
     steps:
       - name: Obtener el código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           # La caché de npm se guarda en `node_modules/.cache`, no en la raíz
@@ -73,7 +73,7 @@ jobs:
       - name: Publicar el informe de cobertura
         # El job de SonarQube corre en otro runner: el informe `lcov.info` se
         # guarda como artefacto para poder descargarlo allí.
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: FrontEnd/coverage
@@ -87,10 +87,10 @@ jobs:
         working-directory: FrontEnd
     steps:
       - name: Obtener el código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -113,10 +113,10 @@ jobs:
         working-directory: FrontEnd
     steps:
       - name: Obtener el código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -128,13 +128,13 @@ jobs:
       - name: Descargar el informe de cobertura
         # El escaneo lee `coverage/upc-frontend/lcov.info` (ver
         # `sonar-project.properties`).
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: coverage
           path: FrontEnd/coverage
 
       - name: SonarQube Scan
-        uses: sonarsource/sonarqube-scan-action@v4
+        uses: sonarsource/sonarqube-scan-action@v8
         env:
           # Credenciales: sólo se referencian como secrets del repositorio.
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

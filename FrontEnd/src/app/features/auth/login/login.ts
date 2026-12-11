@@ -1,15 +1,15 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth-service';
+import { ApiHttpError } from '../../../core/http/api-error';
 import { Button } from '../../../shared/ui/button/button';
 
 @Component({
   selector: 'app-login',
   imports: [ReactiveFormsModule, Button],
   templateUrl: './login.html',
-  styleUrl: './login.scss',
+  styleUrl: './login.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Login implements OnInit {
@@ -28,7 +28,7 @@ export class Login implements OnInit {
 
   ngOnInit(): void {
     if (this.auth.isAuthenticated()) {
-      this.router.navigate(['/dashboard']);
+      this.router.navigate(['/']);
     }
   }
 
@@ -46,16 +46,16 @@ export class Login implements OnInit {
     this.error.set(null);
 
     this.auth.login(this.form.getRawValue()).subscribe({
-      next: () => this.router.navigate(['/dashboard']),
-      error: (err: HttpErrorResponse) => {
+      next: () => this.router.navigate(['/']),
+      error: (err: ApiHttpError) => {
         this.submitting.set(false);
         this.error.set(this.describeError(err));
       },
     });
   }
 
-  /** El backend aún no existe, así que distingue "caído" de "credenciales malas". */
-  protected describeError(err: HttpErrorResponse): string {
+  /** Traduce el error de la API a un mensaje entendible para el usuario. */
+  protected describeError(err: ApiHttpError): string {
     if (err.status === 0) {
       return 'No hay conexión con el servidor. Verifica que el backend esté corriendo en el puerto 8080.';
     }

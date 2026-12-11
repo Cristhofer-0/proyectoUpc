@@ -1,16 +1,26 @@
-<header class="header">
-  <a class="header__brand" routerLink="/">proyectoUpc</a>
+<header class="flex items-center gap-6 border-b border-border bg-surface px-6 py-3.5">
+  <a class="text-lg font-extrabold text-primary no-underline" routerLink="/">{{ appName }}</a>
 
-  <nav class="header__nav">
-    <a routerLink="/">Inicio</a>
-    <a routerLink="/dashboard">Dashboard</a>
+  <nav class="flex gap-4">
+    <a class="text-text-muted no-underline transition-colors hover:text-text" routerLink="/">
+      Inicio
+    </a>
+    <a class="text-text-muted no-underline transition-colors hover:text-text" routerLink="/dashboard">
+      Tablero
+    </a>
   </nav>
 
-  <div class="header__spacer"></div>
+  <div class="flex-1"></div>
 
   @if (auth.isAuthenticated()) {
-    <button class="header__logout" type="button" (click)="logout()">Salir</button>
+    <button
+      class="cursor-pointer rounded-lg border border-border bg-transparent px-3.5 py-1.5 text-text transition-colors hover:bg-surface-alt"
+      type="button"
+      (click)="logout()"
+    >
+      Salir
+    </button>
   } @else {
-    <a class="header__login" routerLink="/login">Iniciar sesión</a>
+    <a class="font-semibold text-primary no-underline" routerLink="/login">Iniciar sesión</a>
   }
 </header>

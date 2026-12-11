@@ -219,9 +219,9 @@ module.exports = tseslint.config(
     files: ['**/*.ts'],
     settings: {
       tailwindcss: {
-        // Fichero CSS/SCSS donde se declara el tema de Tailwind (`@theme`).
-        // Es el punto de entrada de estilos del proyecto.
-        cssConfigPath: 'src/styles.scss',
+        // Fichero CSS donde se declara el tema de Tailwind (`@theme`). Es el
+        // punto de entrada de estilos del proyecto (`src/styles.css`).
+        cssConfigPath: 'src/styles.css',
         // Atributos donde se buscan clases.
         attributes: ['class', 'className', 'ngClass', '@apply'],
         // Funciones auxiliares que devuelven clases (por ejemplo `cn()`).
@@ -258,8 +258,8 @@ module.exports = tseslint.config(
     // --- SonarJS (code smells para el Quality Gate) --------------------------
     // Se aplica **después** de los bloque anteriores, de modo que también
     // analiza los ficheros `*.spec.ts`.
+    ...sonarjs.configs.recommended,
     name: 'siget/sonarjs',
     files: ['**/*.ts'],
-    ...sonarjs.configs.recommended,
   },
 );

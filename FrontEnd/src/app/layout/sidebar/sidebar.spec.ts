@@ -22,7 +22,7 @@ describe('Sidebar', () => {
   });
 
   it('enlaza a las rutas principales', () => {
-    const links = (fixture.nativeElement as HTMLElement).querySelectorAll('.sidebar__nav a');
+    const links = (fixture.nativeElement as HTMLElement).querySelectorAll('nav a');
 
     expect(links.length).toBe(2);
     expect(links[0].getAttribute('href')).toBe('/');

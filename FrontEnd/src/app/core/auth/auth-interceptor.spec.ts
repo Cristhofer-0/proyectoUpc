@@ -1,19 +1,23 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { APP_CONFIG } from '../config/app-config';
+import { AuthSession } from '../models/auth';
 import { authInterceptor } from './auth-interceptor';
 
 describe('authInterceptor', () => {
   let httpMock: HttpTestingController;
 
+  const sesion: AuthSession = {
+    token: 'abc',
+    user: { id: '1', email: 'user@upc.edu.pe', fullName: 'A B', roles: ['SOLICITANTE'] },
+  };
+
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(withInterceptors([authInterceptor])),
-        provideHttpClientTesting(),
-      ],
+      providers: [provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting(), provideRouter([])],
     });
     httpMock = TestBed.inject(HttpTestingController);
   });
@@ -24,7 +28,7 @@ describe('authInterceptor', () => {
   });
 
   it('añade el encabezado Authorization cuando hay token', () => {
-    localStorage.setItem(APP_CONFIG.tokenStorageKey, 'abc');
+    localStorage.setItem(APP_CONFIG.sessionStorageKey, JSON.stringify(sesion));
 
     TestBed.inject(HttpClient).get('/api/health').subscribe();
 
