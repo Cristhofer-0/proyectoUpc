@@ -21,10 +21,6 @@ interface Segmento {
 
 /** Radio de la dona. */
 const RADIO = 84;
-/** Grosor del anillo. */
-const GROSOR = 30;
-/** Centro de la dona dentro del `viewBox`. */
-const CENTRO = 120;
 /** Circunferencia de la dona (2·π·r). */
 const CIRCUNFERENCIA = 2 * Math.PI * RADIO;
 

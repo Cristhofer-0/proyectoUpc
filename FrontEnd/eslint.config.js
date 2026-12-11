@@ -176,6 +176,7 @@ module.exports = tseslint.config(
       // Sin `any`: los modelos de `shared/models/` son la fuente de verdad de
       // los tipos del dominio.
       '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
 
       // Requiere información de tipos (configuración *type-checked*), que este
       // proyecto no usa. Se deja explícito para que nadie lo active sin

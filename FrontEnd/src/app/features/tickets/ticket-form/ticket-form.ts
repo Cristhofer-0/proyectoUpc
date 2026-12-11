@@ -142,13 +142,16 @@ export class TicketForm implements OnInit {
     }
 
     if (control.hasError('required')) {
-      return campo === 'titulo'
-        ? MENSAJES.titulo
-        : campo === 'descripcion'
-          ? MENSAJES.descripcion
-          : campo === 'categoriaId'
-            ? MENSAJES.categoria
-            : MENSAJES.prioridad;
+      switch (campo) {
+        case 'titulo':
+          return MENSAJES.titulo;
+        case 'descripcion':
+          return MENSAJES.descripcion;
+        case 'categoriaId':
+          return MENSAJES.categoria;
+        case 'prioridadId':
+          return MENSAJES.prioridad;
+      }
     }
 
     if (control.hasError('minlength')) {

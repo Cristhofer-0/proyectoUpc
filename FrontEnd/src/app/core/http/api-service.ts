@@ -16,7 +16,7 @@ export type ApiQueryValue =
   | boolean
   | null
   | undefined
-  | ReadonlyArray<string | number | boolean>;
+  | readonly (string | number | boolean)[];
 
 /** Parámetros de consulta de una petición. */
 export type ApiQueryParams = Record<string, ApiQueryValue>;
@@ -109,7 +109,8 @@ export class ApiService {
 
   /** Antepone la URL base de la API y normaliza la barra inicial. */
   private url(path: string): string {
-    return `${APP_CONFIG.apiUrl}${path.startsWith('/') ? path : `/${path}`}`;
+    const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+    return `${APP_CONFIG.apiUrl}${normalizedPath}`;
   }
 
   /**
@@ -133,7 +134,7 @@ export class ApiService {
       }
 
       if (Array.isArray(value)) {
-        for (const item of value as ReadonlyArray<string | number | boolean>) {
+        for (const item of value as readonly (string | number | boolean)[]) {
           if (item === undefined || item === null || item === '') {
             continue;
           }

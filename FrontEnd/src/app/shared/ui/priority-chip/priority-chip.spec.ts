@@ -23,31 +23,17 @@ describe('PriorityChip', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Alta');
   });
 
-  it('usa el token de prioridad alta', () => {
-    fixture.componentRef.setInput('prioridad', 'Alta');
+  it.each([
+    ['Alta', 'text-priority-alta'],
+    ['Media', 'text-priority-media'],
+    ['Baja', 'text-priority-baja'],
+  ] as const)('usa el token de prioridad %s', (prioridad, token) => {
+    fixture.componentRef.setInput('prioridad', prioridad);
     fixture.detectChanges();
 
     const clase = (fixture.nativeElement as HTMLElement).querySelector('span')?.className ?? '';
 
-    expect(clase).toContain('text-priority-alta');
-  });
-
-  it('usa el token de prioridad media', () => {
-    fixture.componentRef.setInput('prioridad', 'Media');
-    fixture.detectChanges();
-
-    const clase = (fixture.nativeElement as HTMLElement).querySelector('span')?.className ?? '';
-
-    expect(clase).toContain('text-priority-media');
-  });
-
-  it('usa el token de prioridad baja', () => {
-    fixture.componentRef.setInput('prioridad', 'Baja');
-    fixture.detectChanges();
-
-    const clase = (fixture.nativeElement as HTMLElement).querySelector('span')?.className ?? '';
-
-    expect(clase).toContain('text-priority-baja');
+    expect(clase).toContain(token);
   });
 
   it('normaliza el nombre de la prioridad', () => {

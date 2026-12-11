@@ -118,7 +118,7 @@ export class Bitacora {
     // refresco vuelve a disparar la consulta cuando el detalle lo incrementa.
     effect(() => {
       const ticketId = this.ticketId();
-      const refresco = this.refresco();
+      this.refresco();
 
       if (ticketId) {
         this.cargar(ticketId);

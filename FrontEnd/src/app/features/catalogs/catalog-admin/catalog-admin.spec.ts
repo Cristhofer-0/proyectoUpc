@@ -60,9 +60,13 @@ describe('CatalogAdmin', () => {
   it('pide los tres catálogos al backend al iniciar', () => {
     fixture.detectChanges();
 
-    httpMock.expectOne(`${APP_CONFIG.apiUrl}/categorias`);
-    httpMock.expectOne(`${APP_CONFIG.apiUrl}/prioridades`);
-    httpMock.expectOne(`${APP_CONFIG.apiUrl}/estados`);
+    const urls = httpMock.match(() => true).map(({ request }) => request.url);
+
+    expect(urls).toEqual([
+      `${APP_CONFIG.apiUrl}/categorias`,
+      `${APP_CONFIG.apiUrl}/prioridades`,
+      `${APP_CONFIG.apiUrl}/estados`,
+    ]);
   });
 
   it('muestra el estado de carga mientras consulta el catálogo', () => {

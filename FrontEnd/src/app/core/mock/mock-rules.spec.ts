@@ -122,24 +122,14 @@ describe('mock-rules', () => {
       expect(sla.horasRestantesSla).toBe(20);
     });
 
-    it('marca el ticket como vencido cuando se supera el SLA', () => {
-      const sla = calcularSla(creadoEn, 2, 'En atención', ahora);
+    it.each([
+      ['En atención', true],
+      ['Resuelto', false],
+      ['Cerrado', false],
+    ] as const)('calcula el vencimiento del SLA para el estado %s', (estado, vencido) => {
+      const sla = calcularSla(creadoEn, 2, estado, ahora);
 
-      expect(sla.slaVencido).toBe(true);
-      expect(sla.horasRestantesSla).toBeNull();
-    });
-
-    it('no cuenta el SLA de un ticket ya resuelto', () => {
-      const sla = calcularSla(creadoEn, 2, 'Resuelto', ahora);
-
-      expect(sla.slaVencido).toBe(false);
-      expect(sla.horasRestantesSla).toBeNull();
-    });
-
-    it('no cuenta el SLA de un ticket cerrado', () => {
-      const sla = calcularSla(creadoEn, 2, 'Cerrado', ahora);
-
-      expect(sla.slaVencido).toBe(false);
+      expect(sla.slaVencido).toBe(vencido);
       expect(sla.horasRestantesSla).toBeNull();
     });
 

@@ -93,8 +93,12 @@ describe('Dashboard', () => {
   it('consulta los indicadores y la evolución al cargar', () => {
     fixture.detectChanges();
 
-    httpMock.expectOne((peticion) => peticion.url === `${APP_CONFIG.apiUrl}/reportes/indicadores`);
-    httpMock.expectOne((peticion) => peticion.url === `${APP_CONFIG.apiUrl}/tickets`);
+    const urls = httpMock.match(() => true).map(({ request }) => request.url);
+
+    expect(urls).toEqual([
+      `${APP_CONFIG.apiUrl}/reportes/indicadores`,
+      `${APP_CONFIG.apiUrl}/tickets`,
+    ]);
   });
 
   it('muestra el estado de carga mientras consulta', () => {

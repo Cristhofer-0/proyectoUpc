@@ -73,7 +73,6 @@
             autocomplete="email"
             placeholder="nombre.apellido@upc.edu.pe"
             [class.is-invalid]="form.controls.email.touched && form.controls.email.invalid"
-            autofocus
           />
           @if (form.controls.email.touched && form.controls.email.invalid) {
             <p class="field__error m-0 text-[0.82rem] text-rose">Introduce un correo válido.</p>

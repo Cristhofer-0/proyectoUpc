@@ -21,6 +21,7 @@ npm start          # ng serve -> http://localhost:4200
 npm start                        # servidor de desarrollo
 npm run build                    # build de producción -> dist/
 npm run watch                    # build en modo watch
+npm run lint                     # análisis estático con ESLint
 npm test                         # tests (Vitest)
 ng test --watch=false            # tests una sola vez (CI)
 ```
@@ -244,8 +245,7 @@ Configuración en formato _flat config_ (`eslint.config.js`): `typescript-eslint
 `eslint-plugin-tailwindcss` y `eslint-plugin-sonarjs`.
 
 ```bash
-ng add @angular-eslint/schematics   # añade el target "lint" a angular.json
-npx ng lint                          # ejecuta el lint
+npm run lint                        # ejecuta ESLint con eslint.config.js
 ```
 
 - Los `*.spec.ts` quedan exentos de las reglas de estilo, pero **no** de `sonarjs`:
@@ -295,7 +295,7 @@ Con `coverageReporters` incluyendo `lcov`, el informe queda en
 | Job              | Qué hace                                                                                   |
 | ---------------- | ------------------------------------------------------------------------------------------ |
 | `build-and-test` | `npm ci` → `npm run build` → `npm run test:coverage` y publica la cobertura como artefacto |
-| `lint`           | `npm ci` → `npx ng lint`                                                                   |
+| `lint`           | `npm ci` → `npm run lint`                                                                  |
 | `sonar`          | Escaneo con `sonarsource/sonarqube-scan-action` (necesita `build-and-test`)                |
 
 ## Docker + nginx

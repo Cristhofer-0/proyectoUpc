@@ -31,7 +31,9 @@ describe('ApiService', () => {
   it('normaliza las rutas que no empiezan con slash', () => {
     service.get('/health').subscribe();
 
-    httpMock.expectOne(`${APP_CONFIG.apiUrl}/health`).flush({});
+    const req = httpMock.expectOne(`${APP_CONFIG.apiUrl}/health`);
+    expect(req.request.url).toBe(`${APP_CONFIG.apiUrl}/health`);
+    req.flush({});
   });
 
   it('envía el cuerpo en las peticiones POST', () => {
