@@ -6,8 +6,8 @@ import { map } from 'rxjs';
 /**
  * Pantalla de acceso denegado (HTTP 403).
  *
- * Lafills redirige aquí cuando el rol del usuario no tiene permiso sobre la
- * sección que intentó abrir; la URL pedida llega en `?returnUrl=`.
+ * El `RoleGuard` redirige aquí cuando el rol del usuario no tiene permiso
+ * sobre la sección que intentó abrir; la URL pedida llega en `?returnUrl=`.
  */
 @Component({
   selector: 'app-access-denied',

@@ -33,4 +33,20 @@ describe('AccessDenied', () => {
 
     expect(enlace?.textContent).toContain('Volver al inicio');
   });
+
+  it('indica cómo resolver el problema', () => {
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'escribe al administrador del sistema',
+    );
+  });
+
+  it('es accesible: la pantalla se anuncia como alerta', () => {
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')).toBeTruthy();
+  });
+
+  it('ocupa la pantalla completa, fuera del shell de la aplicación', () => {
+    const seccion = (fixture.nativeElement as HTMLElement).querySelector('section');
+
+    expect(seccion?.className).toContain('min-h-screen');
+  });
 });

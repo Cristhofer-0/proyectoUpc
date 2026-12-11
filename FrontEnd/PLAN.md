@@ -319,10 +319,20 @@ definición de roles del capítulo I (Daniel, Cristhofer, Jhon, Yaneli).
 | E0-T6 | **`ErrorInterceptor`** que traduce los códigos HTTP a comportamiento de UI (Tabla 3 del doc) | transversal | Daniel | Test por cada código: 200/201, 400, 401, 403, 404, 409, 5xx |
 | E0-T7 | **Limpieza de `auth-service`**: usar `ApiService` en vez de `HttpClient` directo; `logout()` centralizado (limpia storage + `router`) | HU-001 | Cristhofer | Sin llamadas directas a `HttpClient` fuera de `core/http` |
 
-### E1 — `shared/` y layout por rol (Sprint 1, semana 2)
+### E1 — `shared/`, layout por rol y **backend simulado** (Sprint 1, semana 2)
+
+> **Nota de arquitectura (decisión tomada en el Lote 3):** el backend Spring Boot todavía no
+> existe. Para que la lógica de negocio sea **verificable y demostrable** (y para poder capturar
+> las 10 figuras del capítulo 3), se implementa un **backend simulado** en `core/mock/` que
+> reproduce el contrato del §3.5 y las reglas de negocio del enunciado (matriz de transiciones,
+> SLA, reapertura, permisos por rol, código correlativo). Se activa sólo en desarrollo mediante
+> `environment.useMockApi` y **el build de producción lo excluye del bundle**. Cuando el backend
+> real exista, basta con poner `useMockApi: false`: las features no cambian. Detalle completo en
+> `docs/MOCK-BACKEND.md`.
 
 | ID | Tarea | HU | Resp. | CA |
 |---|---|---|---|---|
+| E1-T0 | **Backend simulado** en `core/mock/`: interceptor que enruta `/api/**`, base de datos en memoria, semilla de datos (4 usuarios por rol, 3 categorías, 3 prioridades, 7 estados, ~12 tickets), y las **reglas de negocio**: matriz de transiciones (409 si es inválida), SLA y `horasRestantesSla`, reapertura sólo desde `Resuelto`/`Cerrado`, permisos por rol, código correlativo `TKT-000N`, correo único en usuarios. Envuelto `{data,message}` y errores `{status,message,errors?}` | todas | Daniel | Build dev en verde; **build de producción sin rastro del mock en `dist/`**; tests de la matriz de transiciones, SLA, reapertura, permisos y paginación en verde |
 | E1-T1 | `shared/ui/loading-state`, `empty-state`, `error-state` (con acción "Reintentar") | transversal | Yaneli | CP-016: los tres estados se ven en el listado |
 | E1-T2 | `shared/paginator` (envuelve `MatPaginator`, emite `page`/`size`/`sort`) + `shared/ui/status-chip`, `priority-chip`, `page-header` | HU-003, HU-012 | Yaneli | El paginador emite los 3 valores y el listado los consume |
 | E1-T3 | `shared/models`: `Ticket`, `TicketResumen`, `Bitacora`, `Categoria`, `Prioridad`, `Estado`, `Usuario`, `Rol`, `Indicadores`, `Pagina<T>`, `FiltrosTicket` | transversal | Jhon | Interfaces alineadas 1:1 con el OpenAPI de E0-T1 |
@@ -480,7 +490,7 @@ En `environment.ts` (producción) `apiUrl` sigue siendo `/api` → mismo origen,
 
 | Sprint | Semanas | Historias | En el frontend |
 |---|---|---|---|
-| **Sprint 1** | 1-2 | HU-001, HU-002, HU-011 | E0 (fundamentos) + E1 (`shared/`, layout por rol) + E2-T3 (`ticket-form`) + E3-T2 (`user-admin`) |
+| **Sprint 1** | 1-2 | HU-001, HU-002, HU-011 | E0 (fundamentos) + E1 (`shared/`, layout por rol, backend simulado) + E2-T3 (`ticket-form`) + E3-T2 (`user-admin`) |
 | **Sprint 2** | 3-4 | HU-003, HU-004, HU-005, HU-006, HU-007, HU-010 | E2 completo (`ticket-list`, `ticket-detail`, `ticket-assign`, `ticket-status`, `bitacora`, reapertura) |
 | **Sprint 3** | 5-6 | HU-008, HU-009, HU-012 | E3-T1 (catálogos) + E4 (tablero) + E5 (calidad, CI, Docker, evidencia) |
 

@@ -34,6 +34,12 @@
           },
           "configurations": {
             "production": {
+              "fileReplacements": [
+                {
+                  "replace": "src/app/core/mock/mock-registration.ts",
+                  "with": "src/app/core/mock/mock-registration.stub.ts"
+                }
+              ],
               "budgets": [
                 {
                   "type": "initial",

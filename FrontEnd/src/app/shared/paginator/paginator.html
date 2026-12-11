@@ -1,0 +1,48 @@
+<!--
+  Paginador de servidor: no filtra nada, sólo informa del rango visible y
+  emite la página que el usuario pide.
+-->
+<div
+  class="flex flex-col items-center justify-between gap-3 border-t border-border pt-4 text-sm text-text-muted md:flex-row"
+>
+  <p class="m-0" aria-live="polite">{{ label() }} {{ first() }}–{{ last() }} de {{ total() }}</p>
+
+  <div class="flex items-center gap-3">
+    <label class="flex items-center gap-2">
+      <span>Filas por página</span>
+      <select
+        class="cursor-pointer rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        aria-label="Filas por página"
+        (change)="onSizeChange($event)"
+      >
+        @for (size of pageSizes(); track size) {
+          <option [value]="size" [selected]="size === selectedSize()">{{ size }}</option>
+        }
+      </select>
+    </label>
+
+    <nav class="flex items-center gap-2" aria-label="Paginación">
+      <button
+        class="cursor-pointer rounded-lg border border-border bg-surface px-3 py-1.5 font-semibold text-text transition-colors hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-50"
+        type="button"
+        [disabled]="!canPrevious()"
+        (click)="previous()"
+      >
+        Anterior
+      </button>
+
+      <span class="px-1 font-semibold text-text">
+        {{ currentPage() + 1 }} / {{ totalPages() === 0 ? 1 : totalPages() }}
+      </span>
+
+      <button
+        class="cursor-pointer rounded-lg border border-border bg-surface px-3 py-1.5 font-semibold text-text transition-colors hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-50"
+        type="button"
+        [disabled]="!canNext()"
+        (click)="next()"
+      >
+        Siguiente
+      </button>
+    </nav>
+  </div>
+</div>

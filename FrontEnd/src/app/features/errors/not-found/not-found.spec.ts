@@ -33,4 +33,20 @@ describe('NotFound', () => {
 
     expect(enlace?.textContent).toContain('Volver al inicio');
   });
+
+  it('explica qué ha ocurrido', () => {
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'La dirección que buscas no existe o ha cambiado',
+    );
+  });
+
+  it('es accesible: la pantalla se anuncia como alerta', () => {
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')).toBeTruthy();
+  });
+
+  it('ocupa la pantalla completa, fuera del shell de la aplicación', () => {
+    const seccion = (fixture.nativeElement as HTMLElement).querySelector('section');
+
+    expect(seccion?.className).toContain('min-h-screen');
+  });
 });
