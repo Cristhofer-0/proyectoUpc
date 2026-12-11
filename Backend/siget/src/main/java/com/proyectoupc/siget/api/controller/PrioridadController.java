@@ -16,11 +16,16 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.proyectoupc.siget.api.dto.ApiRequests.PrioridadRequest;
 import com.proyectoupc.siget.application.dto.ActorAutenticado;
+import com.proyectoupc.siget.application.dto.ApiError;
 import com.proyectoupc.siget.application.dto.CatalogosCommand.PrioridadCommand;
 import com.proyectoupc.siget.application.dto.CatalogosDto.PrioridadDTO;
 import com.proyectoupc.siget.application.port.in.CatalogosUseCases.PrioridadUseCase;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
@@ -29,7 +34,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @RequestMapping("/api/prioridades")
-@Tag(name = "Catalogos - Prioridades")
+@Tag(name = "Catalogos - Prioridades", description = "Operaciones CRUD de prioridades y tiempos de SLA")
 public class PrioridadController {
 
     private final PrioridadUseCase prioridades;
@@ -40,6 +45,11 @@ public class PrioridadController {
 
     @GetMapping
     @Operation(summary = "Lista las prioridades")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Listado de prioridades"),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<List<PrioridadDTO>> listar(
             @AuthenticationPrincipal ActorAutenticado actor,
             @RequestParam(defaultValue = "false") boolean soloActivos) {
@@ -48,6 +58,13 @@ public class PrioridadController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Obtiene una prioridad")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Prioridad encontrada"),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "404", description = "Prioridad no encontrada",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<PrioridadDTO> obtener(
             @AuthenticationPrincipal ActorAutenticado actor, @PathVariable Long id) {
         return ResponseEntity.ok(prioridades.obtener(actor, id));
@@ -55,6 +72,17 @@ public class PrioridadController {
 
     @PostMapping
     @Operation(summary = "Crea una prioridad")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Prioridad creada"),
+            @ApiResponse(responseCode = "400", description = "Datos invalidos",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para administrar catalogos",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "409", description = "Prioridad duplicada",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<PrioridadDTO> crear(
             @AuthenticationPrincipal ActorAutenticado actor,
             @Valid @RequestBody PrioridadRequest peticion) {
@@ -66,6 +94,19 @@ public class PrioridadController {
 
     @PutMapping("/{id}")
     @Operation(summary = "Actualiza una prioridad")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Prioridad actualizada"),
+            @ApiResponse(responseCode = "400", description = "Datos invalidos",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para administrar catalogos",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "404", description = "Prioridad no encontrada",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "409", description = "Nombre de prioridad duplicado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<PrioridadDTO> actualizar(
             @AuthenticationPrincipal ActorAutenticado actor, @PathVariable Long id,
             @Valid @RequestBody PrioridadRequest peticion) {
@@ -77,6 +118,15 @@ public class PrioridadController {
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Da de baja la prioridad (logico)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Prioridad desactivada"),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para administrar catalogos",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "404", description = "Prioridad no encontrada",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<Void> desactivar(
             @AuthenticationPrincipal ActorAutenticado actor, @PathVariable Long id) {
         prioridades.desactivar(actor, id);

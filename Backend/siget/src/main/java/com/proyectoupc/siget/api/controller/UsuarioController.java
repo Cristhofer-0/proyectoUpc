@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.proyectoupc.siget.api.dto.ApiRequests.ActualizarUsuarioRequest;
 import com.proyectoupc.siget.api.dto.ApiRequests.CrearUsuarioRequest;
 import com.proyectoupc.siget.application.dto.ActorAutenticado;
+import com.proyectoupc.siget.application.dto.ApiError;
 import com.proyectoupc.siget.application.dto.PaginaResultado;
 import com.proyectoupc.siget.application.dto.PaginaSolicitud;
 import com.proyectoupc.siget.application.dto.UsuariosCommand.ActualizarUsuarioCommand;
@@ -30,6 +31,10 @@ import com.proyectoupc.siget.application.port.in.UsuariosUseCases.ListarTecnicos
 import com.proyectoupc.siget.domain.enums.CodigoRol;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
@@ -38,7 +43,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @RequestMapping("/api/usuarios")
-@Tag(name = "Usuarios")
+@Tag(name = "Usuarios", description = "Gestion de usuarios, tecnicos y catalogo de roles")
 public class UsuarioController {
 
     private final GestionarUsuariosUseCase usuarios;
@@ -54,6 +59,13 @@ public class UsuarioController {
 
     @GetMapping
     @Operation(summary = "Lista los usuarios con filtros y paginacion")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Listado paginado de usuarios"),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para listar usuarios",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<PaginaResultado<UsuarioDTO>> listar(
             @AuthenticationPrincipal ActorAutenticado actor,
             @RequestParam(required = false) CodigoRol rol,
@@ -68,6 +80,11 @@ public class UsuarioController {
 
     @GetMapping("/tecnicos")
     @Operation(summary = "Lista los tecnicos activos para el combo de asignacion")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Listado de tecnicos activos"),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<List<UsuarioResumenDTO>> tecnicos(
             @AuthenticationPrincipal ActorAutenticado actor) {
         return ResponseEntity.ok(listarTecnicos.ejecutar(actor));
@@ -75,12 +92,26 @@ public class UsuarioController {
 
     @GetMapping("/roles")
     @Operation(summary = "Lista el catalogo de roles")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Catalogo de roles"),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<List<RolDTO>> roles(@AuthenticationPrincipal ActorAutenticado actor) {
         return ResponseEntity.ok(listarRoles.ejecutar(actor));
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Obtiene un usuario")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Usuario encontrado"),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para consultar usuarios",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "404", description = "Usuario no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<UsuarioDTO> obtener(
             @AuthenticationPrincipal ActorAutenticado actor, @PathVariable Long id) {
         return ResponseEntity.ok(usuarios.obtener(actor, id));
@@ -88,6 +119,17 @@ public class UsuarioController {
 
     @PostMapping
     @Operation(summary = "Crea un usuario")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Usuario creado"),
+            @ApiResponse(responseCode = "400", description = "Datos invalidos",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para crear usuarios",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "409", description = "Correo ya registrado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<UsuarioDTO> crear(
             @AuthenticationPrincipal ActorAutenticado actor,
             @Valid @RequestBody CrearUsuarioRequest peticion) {
@@ -98,6 +140,19 @@ public class UsuarioController {
 
     @PutMapping("/{id}")
     @Operation(summary = "Actualiza un usuario")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Usuario actualizado"),
+            @ApiResponse(responseCode = "400", description = "Datos invalidos",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para actualizar usuarios",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "404", description = "Usuario no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "409", description = "Correo duplicado o conflicto de negocio",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<UsuarioDTO> actualizar(
             @AuthenticationPrincipal ActorAutenticado actor, @PathVariable Long id,
             @Valid @RequestBody ActualizarUsuarioRequest peticion) {
@@ -108,6 +163,17 @@ public class UsuarioController {
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Da de baja el usuario (logico)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Usuario desactivado"),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para desactivar usuarios",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "404", description = "Usuario no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "409", description = "El usuario tiene tickets abiertos asignados",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<Void> desactivar(
             @AuthenticationPrincipal ActorAutenticado actor, @PathVariable Long id) {
         usuarios.desactivar(actor, id);

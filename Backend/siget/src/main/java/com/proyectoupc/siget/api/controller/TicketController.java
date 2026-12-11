@@ -20,6 +20,7 @@ import com.proyectoupc.siget.api.dto.ApiRequests.RegistrarBitacoraRequest;
 import com.proyectoupc.siget.api.dto.ApiRequests.RegistrarTicketRequest;
 import com.proyectoupc.siget.api.dto.ApiRequests.ReaperturaRequest;
 import com.proyectoupc.siget.application.dto.ActorAutenticado;
+import com.proyectoupc.siget.application.dto.ApiError;
 import com.proyectoupc.siget.application.dto.CriterioListadoTickets;
 import com.proyectoupc.siget.application.dto.PaginaResultado;
 import com.proyectoupc.siget.application.dto.PaginaSolicitud;
@@ -42,6 +43,10 @@ import com.proyectoupc.siget.application.port.in.TicketsUseCases.RegistrarBitaco
 import com.proyectoupc.siget.application.port.in.TicketsUseCases.RegistrarTicketUseCase;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
@@ -52,7 +57,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/tickets")
-@Tag(name = "Tickets")
+@Tag(name = "Tickets", description = "Registro, consulta, asignacion, cambio de estado, reapertura y bitacora de tickets")
 public class TicketController {
 
     private final RegistrarTicketUseCase registrarTicket;
@@ -87,6 +92,17 @@ public class TicketController {
 
     @PostMapping
     @Operation(summary = "Registra un ticket nuevo")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Ticket registrado correctamente"),
+            @ApiResponse(responseCode = "400", description = "Datos invalidos",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para registrar tickets",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "404", description = "Categoria o prioridad no encontrada",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<TicketDetalleDTO> registrar(
             @AuthenticationPrincipal ActorAutenticado actor,
             @Valid @RequestBody RegistrarTicketRequest peticion) {
@@ -100,6 +116,11 @@ public class TicketController {
 
     @GetMapping
     @Operation(summary = "Lista los tickets con filtros, orden y paginacion")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Listado paginado de tickets"),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<PaginaResultado<TicketResumenDTO>> listar(
             @AuthenticationPrincipal ActorAutenticado actor,
             @RequestParam(required = false) String estado,
@@ -123,6 +144,15 @@ public class TicketController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Detalle del ticket con bitacora, SLA y acciones permitidas")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Detalle del ticket"),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para ver este ticket",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "404", description = "Ticket no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<TicketDetalleDTO> detalle(
             @AuthenticationPrincipal ActorAutenticado actor, @PathVariable Long id) {
         return ResponseEntity.ok(obtenerDetalle.ejecutar(actor, id));
@@ -130,6 +160,19 @@ public class TicketController {
 
     @PutMapping("/{id}/asignacion")
     @Operation(summary = "Asigna o reasigna el ticket a un tecnico")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Ticket asignado correctamente"),
+            @ApiResponse(responseCode = "400", description = "Datos invalidos",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para asignar tickets",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "404", description = "Ticket o tecnico no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "409", description = "Asignacion no valida por estado o rol del tecnico",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<TicketDetalleDTO> asignar(
             @AuthenticationPrincipal ActorAutenticado actor, @PathVariable Long id,
             @Valid @RequestBody AsignarTicketRequest peticion) {
@@ -139,6 +182,19 @@ public class TicketController {
 
     @PatchMapping("/{id}/estado")
     @Operation(summary = "Cambia el estado del ticket aplicando la matriz de transiciones")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Estado actualizado correctamente"),
+            @ApiResponse(responseCode = "400", description = "Datos invalidos",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para cambiar el estado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "404", description = "Ticket o estado no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "409", description = "Transicion de estado no permitida",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<TicketDetalleDTO> cambiarEstado(
             @AuthenticationPrincipal ActorAutenticado actor, @PathVariable Long id,
             @Valid @RequestBody CambiarEstadoRequest peticion) {
@@ -148,6 +204,15 @@ public class TicketController {
 
     @GetMapping("/{id}/transiciones")
     @Operation(summary = "Transiciones disponibles desde el estado actual")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Lista de estados destino permitidos"),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para ver este ticket",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "404", description = "Ticket no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<List<String>> transiciones(
             @AuthenticationPrincipal ActorAutenticado actor, @PathVariable Long id) {
         return ResponseEntity.ok(obtenerTransiciones.ejecutar(actor, id));
@@ -155,6 +220,19 @@ public class TicketController {
 
     @PostMapping("/{id}/reapertura")
     @Operation(summary = "Reabre un ticket resuelto o cerrado")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Ticket reabierto correctamente"),
+            @ApiResponse(responseCode = "400", description = "Datos invalidos",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para reabrir este ticket",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "404", description = "Ticket no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "409", description = "Reapertura no permitida por estado o plazo vencido",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<TicketDetalleDTO> reabrir(
             @AuthenticationPrincipal ActorAutenticado actor, @PathVariable Long id,
             @Valid @RequestBody ReaperturaRequest peticion) {
@@ -164,6 +242,15 @@ public class TicketController {
 
     @GetMapping("/{id}/bitacora")
     @Operation(summary = "Historial del ticket en orden cronologico")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Entradas de la bitacora del ticket"),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para consultar la bitacora",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "404", description = "Ticket no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<List<BitacoraDTO>> bitacora(
             @AuthenticationPrincipal ActorAutenticado actor, @PathVariable Long id) {
         return ResponseEntity.ok(listarBitacora.ejecutar(actor, id));
@@ -171,6 +258,17 @@ public class TicketController {
 
     @PostMapping("/{id}/bitacora")
     @Operation(summary = "Registra un comentario o avance en la bitacora")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Entrada registrada en la bitacora"),
+            @ApiResponse(responseCode = "400", description = "Datos invalidos",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para comentar en este ticket",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "404", description = "Ticket no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<BitacoraDTO> registrarBitacora(
             @AuthenticationPrincipal ActorAutenticado actor, @PathVariable Long id,
             @Valid @RequestBody RegistrarBitacoraRequest peticion) {

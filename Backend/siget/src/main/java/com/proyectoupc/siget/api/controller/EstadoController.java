@@ -16,11 +16,16 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.proyectoupc.siget.api.dto.ApiRequests.EstadoRequest;
 import com.proyectoupc.siget.application.dto.ActorAutenticado;
+import com.proyectoupc.siget.application.dto.ApiError;
 import com.proyectoupc.siget.application.dto.CatalogosCommand.EstadoCommand;
 import com.proyectoupc.siget.application.dto.CatalogosDto.EstadoDTO;
 import com.proyectoupc.siget.application.port.in.CatalogosUseCases.EstadoUseCase;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
@@ -29,7 +34,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @RequestMapping("/api/estados")
-@Tag(name = "Catalogos - Estados")
+@Tag(name = "Catalogos - Estados", description = "Operaciones CRUD de estados del flujo de tickets")
 public class EstadoController {
 
     private final EstadoUseCase estados;
@@ -40,6 +45,11 @@ public class EstadoController {
 
     @GetMapping
     @Operation(summary = "Lista los estados")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Listado de estados"),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<List<EstadoDTO>> listar(
             @AuthenticationPrincipal ActorAutenticado actor,
             @RequestParam(defaultValue = "false") boolean soloActivos) {
@@ -48,6 +58,13 @@ public class EstadoController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Obtiene un estado")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Estado encontrado"),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "404", description = "Estado no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<EstadoDTO> obtener(
             @AuthenticationPrincipal ActorAutenticado actor, @PathVariable Long id) {
         return ResponseEntity.ok(estados.obtener(actor, id));
@@ -55,6 +72,17 @@ public class EstadoController {
 
     @PostMapping
     @Operation(summary = "Crea un estado")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Estado creado"),
+            @ApiResponse(responseCode = "400", description = "Datos invalidos",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para administrar catalogos",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "409", description = "Estado duplicado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<EstadoDTO> crear(
             @AuthenticationPrincipal ActorAutenticado actor,
             @Valid @RequestBody EstadoRequest peticion) {
@@ -65,6 +93,19 @@ public class EstadoController {
 
     @PutMapping("/{id}")
     @Operation(summary = "Actualiza un estado")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Estado actualizado"),
+            @ApiResponse(responseCode = "400", description = "Datos invalidos",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para administrar catalogos",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "404", description = "Estado no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "409", description = "Nombre de estado duplicado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<EstadoDTO> actualizar(
             @AuthenticationPrincipal ActorAutenticado actor, @PathVariable Long id,
             @Valid @RequestBody EstadoRequest peticion) {
@@ -75,6 +116,15 @@ public class EstadoController {
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Da de baja el estado (logico)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Estado desactivado"),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "403", description = "Sin permisos para administrar catalogos",
+                    content = @Content(schema = @Schema(implementation = ApiError.class))),
+            @ApiResponse(responseCode = "404", description = "Estado no encontrado",
+                    content = @Content(schema = @Schema(implementation = ApiError.class)))
+    })
     public ResponseEntity<Void> desactivar(
             @AuthenticationPrincipal ActorAutenticado actor, @PathVariable Long id) {
         estados.desactivar(actor, id);
