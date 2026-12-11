@@ -1,0 +1,264 @@
+{
+  "info": {
+    "_postman_id": "9470d9aa-f3df-49d4-b9fe-f2637e82fdda",
+    "name": "SIGET - Backend API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "30610269"
+  },
+  "item": [
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"email\": \"admin@siget.com\",\r\n  \"password\": \"Admin1234!\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/auth/login",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "ListarCategorias",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8080/api/categorias",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "categorias"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "ListarPrioridades",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": ""
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "ListarRoles",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": ""
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "RegistraUsuario",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIiwicm9sIjoiQURNSU5JU1RSQURPUiIsInBlcm1pc29zIjpbIkJJVEFDT1JBX0VTQ1JJQklSIiwiQklUQUNPUkFfVkVSIiwiQ0FUQUxPR09fQURNSU4iLCJSRVBPUlRFX1ZFUiIsIlRJQ0tFVF9BU0lHTkFSIiwiVElDS0VUX0NBTUJJQVJfRVNUQURPIiwiVElDS0VUX0NSRUFSIiwiVElDS0VUX1JFQUJSSVIiLCJUSUNLRVRfVkVSX0FTSUdOQURPUyIsIlRJQ0tFVF9WRVJfUFJPUElPUyIsIlRJQ0tFVF9WRVJfVE9ET1MiLCJVU1VBUklPX0FETUlOIl0sImlhdCI6MTc5NzAxODU2OCwiZXhwIjoxNzk3MDIyMTY4fQ.vTrLpzhqlXUnexM2G-FibRI6oYzQfNHjcD888ZaugtY",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"nombres\": \"Matias\",\r\n  \"apellidos\": \"Azul\",\r\n  \"correo\": \"solicitante@siget.com\",\r\n  \"password\": \"Password123\",\r\n  \"rolId\": 1,\r\n  \"activo\": true\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/usuarios",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "usuarios"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "RegistraTicket",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIzIiwicm9sIjoiU09MSUNJVEFOVEUiLCJwZXJtaXNvcyI6WyJCSVRBQ09SQV9WRVIiLCJUSUNLRVRfQ1JFQVIiLCJUSUNLRVRfUkVBQlJJUiIsIlRJQ0tFVF9WRVJfUFJPUElPUyJdLCJpYXQiOjE3OTcwMTg5ODcsImV4cCI6MTc5NzAyMjU4N30.BS-taoBX9Nl03ocUWAkQnC3N-U0PMrYLRrHPhyXl6F0",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"titulo\": \"Falla en acceso VPN corporativa\",\r\n  \"descripcion\": \"El cliente VPN rechaza las credenciales desde esta manana.\",\r\n  \"categoriaId\": 1,\r\n  \"prioridadId\": 1\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/ticket",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "ticket"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "AsignarTicket",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIiwicm9sIjoiQURNSU5JU1RSQURPUiIsInBlcm1pc29zIjpbIkJJVEFDT1JBX0VTQ1JJQklSIiwiQklUQUNPUkFfVkVSIiwiQ0FUQUxPR09fQURNSU4iLCJSRVBPUlRFX1ZFUiIsIlRJQ0tFVF9BU0lHTkFSIiwiVElDS0VUX0NBTUJJQVJfRVNUQURPIiwiVElDS0VUX0NSRUFSIiwiVElDS0VUX1JFQUJSSVIiLCJUSUNLRVRfVkVSX0FTSUdOQURPUyIsIlRJQ0tFVF9WRVJfUFJPUElPUyIsIlRJQ0tFVF9WRVJfVE9ET1MiLCJVU1VBUklPX0FETUlOIl0sImlhdCI6MTc5NzAxNjU3MCwiZXhwIjoxNzk3MDIwMTcwfQ.WC18QFFvd_AKy_QFe8xGnSZV8gb7ayfbsyR-JppViFI",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"tecnicoId\":\"2\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/tickets/1/asignacion",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "tickets",
+            "1",
+            "asignacion"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "ActualizarEstadoTicket",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIiwicm9sIjoiQURNSU5JU1RSQURPUiIsInBlcm1pc29zIjpbIkJJVEFDT1JBX0VTQ1JJQklSIiwiQklUQUNPUkFfVkVSIiwiQ0FUQUxPR09fQURNSU4iLCJSRVBPUlRFX1ZFUiIsIlRJQ0tFVF9BU0lHTkFSIiwiVElDS0VUX0NBTUJJQVJfRVNUQURPIiwiVElDS0VUX0NSRUFSIiwiVElDS0VUX1JFQUJSSVIiLCJUSUNLRVRfVkVSX0FTSUdOQURPUyIsIlRJQ0tFVF9WRVJfUFJPUElPUyIsIlRJQ0tFVF9WRVJfVE9ET1MiLCJVU1VBUklPX0FETUlOIl0sImlhdCI6MTc5NzAxNjU3MCwiZXhwIjoxNzk3MDIwMTcwfQ.WC18QFFvd_AKy_QFe8xGnSZV8gb7ayfbsyR-JppViFI",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "PATCH",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"estado\": \"EN_ANALISIS\",\r\n  \"comentario\": \"Revisando configuracion de red.\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/api/tickets/1/estado",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "api",
+            "tickets",
+            "1",
+            "estado"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "ListaDetalleTicket",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": ""
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "ConsultarIndicadores",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": ""
+        }
+      },
+      "response": []
+    }
+  ]
+}

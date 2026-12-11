@@ -18,6 +18,7 @@ import com.proyectoupc.siget.domain.valueobject.CodigoTicket;
 
 /**
  * Pruebas del agregado Ticket: la matriz de transiciones y los efectos sobre
+ * Pruebas del agregado Ticket: la matriz de transiciones y los efectos sobre
  * las fechas (CP-001, CP-005).
  */
 class TicketTest {
