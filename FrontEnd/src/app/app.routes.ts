@@ -27,8 +27,10 @@ export const routes: Routes = [
     component: Layout,
     children: [
       {
+        // Inicio: resumen del sistema con las áreas del rol del usuario.
         path: '',
         title: 'SIGET — Sistema de Gestión de Tickets de Soporte Técnico',
+        canActivate: [authGuard],
         loadComponent: () => import('./features/home/home').then((m) => m.Home),
       },
       {

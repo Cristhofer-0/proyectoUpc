@@ -9,12 +9,12 @@
  *
  * ## ⚠️ Credenciales **exclusivas del mock**
  *
- * | Rol            | Correo                  | Contraseña     |
- * | -------------- | ----------------------- | -------------- |
- * | Solicitante    | `solicitante@upc.edu.pe`| `Password123!` |
- * | Técnico        | `tecnico@upc.edu.pe`    | `Password123!` |
- * | Coordinador    | `coordinador@upc.edu.pe`| `Password123!` |
- * | Administrador  | `admin@upc.edu.pe`      | `Password123!` |
+ * | Rol            | Correo                  | Contraseña        |
+ * | -------------- | ----------------------- | ----------------- |
+ * | Solicitante    | `solicitante@upc.edu.pe`| `Password123!`     |
+ * | Técnico        | `tecnico@upc.edu.pe`    | `Password123!`     |
+ * | Coordinador    | `coordinador@upc.edu.pe`| `Password123!`     |
+ * | Administrador  | `admin@admin.com`       | `admin@admin.com` |
  *
  * Estas cuentas **no existen** en el backend real: son datos inventados para
  * poder demostrar el sistema mientras Spring Boot no esté listo. Cuando el
@@ -33,7 +33,7 @@ import { EstadoTicket, Ticket } from '../../shared/models/ticket';
 import { Rol, UsuarioResumen } from '../../shared/models/usuario';
 import type { UsuarioMock } from './mock-db';
 
-/** Contraseña de los cuatro usuarios del mock (sólo para desarrollo/demo). */
+/** Contraseña de los tres usuarios de demo del mock (sólo para desarrollo/demo). */
 export const CONTRASENA_MOCK = 'Password123!';
 
 /** Identificadores de los roles del catálogo. */
@@ -229,13 +229,14 @@ export const USUARIOS_SEMILLA: UsuarioMock[] = [
     id: 'usr-004',
     nombres: 'Carlos',
     apellidos: 'Mendoza Paz',
-    correo: 'admin@upc.edu.pe',
+    // Credenciales fijas del administrador para las pruebas manuales.
+    correo: 'admin@admin.com',
     rol: 'ADMINISTRADOR',
     rolId: IDS_ROLES.ADMINISTRADOR,
     activo: true,
     fechaCreacion: '2026-02-02T08:00:00.000Z',
     fechaUltimaActividad: '2026-12-08T12:30:00.000Z',
-    password: CONTRASENA_MOCK,
+    password: 'admin@admin.com',
   },
 ];
 

@@ -1,0 +1,372 @@
+/* ==========================================================================
+   SIGET — Sistema de Gestión de Tickets de Soporte Técnico
+   Hoja de estilos global.
+
+   Tailwind CSS v4 es la **fuente de verdad del estilo**: los componentes
+   declaran su layout y su color con utilities en las plantillas `.html` y los
+   tokens de diseño del proyecto viven en el bloque `@theme` de más abajo.
+
+   Angular Material entra como **librería de componentes** (tabla, paginador,
+   diálogos, formularios, chips, snackbar). Su tema se importa como **CSS
+   prebuilt**, que sólo emite las variables `--mat-sys-*`; más abajo se
+   re-mapean sobre la paleta de marca para que Material no se vea azul.
+
+   Este fichero es CSS plano: no hay Sass en el proyecto.
+
+   La guía de uso de cada color (qué es, cuándo usarlo y cuándo NO) está en
+   `PaletaColores.MD`, en esta misma carpeta. Ante cualquier duda, ese
+   documento manda.
+   ========================================================================== */
+
+@import 'tailwindcss';
+@import '@angular/material/prebuilt-themes/azure-blue.css';
+
+/* `@theme static` emite **siempre** los tokens, aunque ninguna utility los use
+   todavía. Hace falta porque los ficheros `.css` de componente los referencian
+   directamente (por ejemplo `login.css` usa `var(--color-amber-deep)`), y
+   Tailwind elimina del bundle los tokens que no detecta en uso. */
+@theme static {
+  /* ======================================================================
+     1. MARCA — "Brasa" (#C5310E)
+     Escala completa del color de marca. El 600 es el color base.
+     Utilities: bg-brand-600, text-brand-700, border-brand-200, ring-brand-500…
+     ====================================================================== */
+  --color-brand-50: #fef4f1;
+  --color-brand-100: #fde6df;
+  --color-brand-200: #facdbf;
+  --color-brand-300: #f5a892;
+  --color-brand-400: #ec7550;
+  --color-brand-500: #dc4a24;
+  --color-brand-600: #c5310e; /* BASE — blanco encima: 5.5:1 (AA) */
+  --color-brand-700: #a3260b;
+  --color-brand-800: #861f0c;
+  --color-brand-900: #6f1c0f;
+  --color-brand-950: #3c0c05;
+
+  /* ======================================================================
+     2. ROLES SEMÁNTICOS DE MARCA
+     Lo que se usa en las plantillas. Apuntan a la escala de arriba.
+     ====================================================================== */
+  /* Botón principal, enlaces, elemento activo. */
+  --color-primary: #c5310e;
+  /* Hover / pressed del botón principal y del enlace. */
+  --color-primary-dark: #a3260b;
+  /* Fondo suave de marca: ítem seleccionado, fila destacada, badge de marca. */
+  --color-primary-soft: #fde6df;
+  /* Texto sobre `primary-soft`. */
+  --color-primary-soft-text: #6f1c0f;
+  /* Texto e iconos sobre `primary`. */
+  --color-on-primary: #ffffff;
+  /* Anillo de foco visible (4.2:1 sobre blanco). */
+  --color-ring: #dc4a24;
+
+  /* ======================================================================
+     3. SUPERFICIES, BORDES Y TEXTO (neutros cálidos)
+     Neutros con un matiz cálido para que el rojo de marca no "vibre" contra
+     grises azulados. El blanco puro queda reservado para las tarjetas.
+     ====================================================================== */
+  /* Papel de los paneles (tarjetas, cabecera, tablas, diálogos). */
+  --color-surface: #ffffff;
+  /* Fondo de la aplicación y de las bandas alternas. */
+  --color-surface-alt: #f7f5f3;
+  /* Zonas hundidas: cabecera de tabla, input deshabilitado, hover de fila. */
+  --color-surface-sunken: #efebe7;
+
+  /* Línea de separación y borde de los controles. */
+  --color-border: #e5e0db;
+  /* Borde de inputs en reposo y divisores que deben verse. */
+  --color-border-strong: #cfc7bf;
+
+  /* Texto principal (negro cálido, 16:1 sobre blanco). */
+  --color-text: #1a1614;
+  /* Texto secundario: descripciones, metadatos y etiquetas (5.8:1). */
+  --color-text-muted: #6b635c;
+  /* Placeholders y texto terciario (4.6:1). Nunca para información clave. */
+  --color-text-subtle: #7c746c;
+
+  /* ======================================================================
+     4. NEGRO ("ink") — estructura oscura
+     Barra lateral, cabecera oscura y pantalla de acceso. Es el negro del
+     sistema; no usar #000 ni otros negros sueltos.
+     ====================================================================== */
+  --color-ink: #14120f;
+  --color-ink-2: #1c1915;
+  --color-ink-3: #262119;
+  --color-line: #3a332a;
+  /* Texto sobre ink. */
+  --color-bone: #f4efe6;
+  /* Texto secundario sobre ink (6.9:1). */
+  --color-bone-dim: #a89d8c;
+
+  /* ======================================================================
+     5. ESTADOS SEMÁNTICOS
+     Cada estado tiene: color sólido (iconos, bordes, texto sobre blanco),
+     `-soft` (fondo de chip/alerta) y `-strong` (texto sobre el `-soft`).
+     IMPORTANTE: el color de marca NO es un estado. Para error/urgencia se usa
+     `danger` (carmesí, más frío y rosado que la marca).
+     ====================================================================== */
+  --color-success: #15803d;
+  --color-success-soft: #dcfce7;
+  --color-success-strong: #14532d;
+
+  --color-warning: #b45309;
+  --color-warning-soft: #fef3c7;
+  --color-warning-strong: #78350f;
+
+  --color-danger: #be123c;
+  --color-danger-soft: #ffe4e6;
+  --color-danger-strong: #881337;
+
+  --color-info: #1d4ed8;
+  --color-info-soft: #dbeafe;
+  --color-info-strong: #1e3a8a;
+
+  /* ======================================================================
+     6. DOMINIO DE TICKETS
+     ====================================================================== */
+  /* Prioridades. Se reutilizan en chips, badges, tablas y gráficos. */
+  --color-priority-alta: #be123c;
+  --color-priority-media: #b45309;
+  --color-priority-baja: #2563eb;
+
+  /* Cumplimiento del SLA. */
+  --color-sla-vencido: #be123c;
+  --color-sla-riesgo: #b45309;
+  --color-sla-cumplido: #15803d;
+
+  /* Estado del ticket (ajustar a los estados reales del backend).
+     Para el fondo del chip: color-mix(in srgb, <color> 12%, white). */
+  --color-status-abierto: #1d4ed8;
+  --color-status-en-progreso: #6d28d9;
+  --color-status-en-espera: #b45309;
+  --color-status-resuelto: #15803d;
+  --color-status-cerrado: #6b635c;
+
+  /* ======================================================================
+     7. GRÁFICOS DEL TABLERO (orden fijo de series)
+     ====================================================================== */
+  --color-chart-1: #c5310e;
+  --color-chart-2: #2563eb;
+  --color-chart-3: #15803d;
+  --color-chart-4: #d97706;
+  --color-chart-5: #6d28d9;
+  --color-chart-6: #6b635c;
+
+  /* ======================================================================
+     8. TOKENS HEREDADOS (no usar en código nuevo)
+     La pantalla de login los consume por nombre. Se conservan para no
+     romperla, pero ahora apuntan a la paleta de marca. Migrar `login.css`
+     a `brand-400/500` y eliminar estos alias cuando sea posible.
+     ====================================================================== */
+  --color-amber: var(--color-brand-400);
+  --color-amber-deep: var(--color-brand-500);
+  --color-rose: #e2725b;
+
+  /* ======================================================================
+     9. TIPOGRAFÍA Y ELEVACIÓN
+     ====================================================================== */
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Familia monoespaciada (códigos de ticket, identificadores). */
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /* Familia display (titulares y wordmarks). */
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+
+  /* Sombras con matiz cálido (no gris neutro). */
+  --shadow-card: 0 1px 2px rgb(26 22 20 / 0.06), 0 1px 3px rgb(26 22 20 / 0.08);
+  --shadow-pop: 0 8px 24px rgb(26 22 20 / 0.14), 0 2px 6px rgb(26 22 20 / 0.08);
+}
+
+/* ==========================================================================
+   Angular Material → paleta SIGET
+   Va **fuera de `@layer`** a propósito: el CSS prebuilt de Material se importa
+   sin capa, y los estilos sin capa ganan a los de `@layer base`. `:root` pesa
+   más que el selector `html` con el que Material declara sus variables.
+   ========================================================================== */
+:root {
+  /* Primario (marca) */
+  --mat-sys-primary: #c5310e;
+  --mat-sys-on-primary: #ffffff;
+  --mat-sys-primary-container: #fde6df;
+  --mat-sys-on-primary-container: #6f1c0f;
+  --mat-sys-primary-fixed: #fde6df;
+  --mat-sys-primary-fixed-dim: #facdbf;
+  --mat-sys-on-primary-fixed: #3c0c05;
+  --mat-sys-on-primary-fixed-variant: #861f0c;
+  --mat-sys-inverse-primary: #ec7550;
+  --mat-sys-surface-tint: #c5310e;
+
+  /* Secundario (neutro cálido: chips seleccionados, tonal buttons) */
+  --mat-sys-secondary: #5f5750;
+  --mat-sys-on-secondary: #ffffff;
+  --mat-sys-secondary-container: #ece7e2;
+  --mat-sys-on-secondary-container: #1a1614;
+
+  /* Terciario (informativo) */
+  --mat-sys-tertiary: #1d4ed8;
+  --mat-sys-on-tertiary: #ffffff;
+  --mat-sys-tertiary-container: #dbeafe;
+  --mat-sys-on-tertiary-container: #1e3a8a;
+
+  /* Error (carmesí, distinto de la marca) */
+  --mat-sys-error: #be123c;
+  --mat-sys-on-error: #ffffff;
+  --mat-sys-error-container: #ffe4e6;
+  --mat-sys-on-error-container: #881337;
+
+  /* Superficies */
+  --mat-sys-background: #f7f5f3;
+  --mat-sys-on-background: #1a1614;
+  --mat-sys-surface: #ffffff;
+  --mat-sys-on-surface: #1a1614;
+  --mat-sys-surface-variant: #efebe7;
+  --mat-sys-on-surface-variant: #6b635c;
+  --mat-sys-surface-dim: #e5e0db;
+  --mat-sys-surface-bright: #ffffff;
+  --mat-sys-surface-container-lowest: #ffffff;
+  --mat-sys-surface-container-low: #faf8f6;
+  --mat-sys-surface-container: #f7f5f3;
+  --mat-sys-surface-container-high: #efebe7;
+  --mat-sys-surface-container-highest: #e5e0db;
+
+  /* Bordes */
+  --mat-sys-outline: #8a8179;
+  --mat-sys-outline-variant: #e5e0db;
+
+  /* Inversos (snackbar, tooltips) */
+  --mat-sys-inverse-surface: #262119;
+  --mat-sys-inverse-on-surface: #f4efe6;
+
+  /* Tipografía Material → Plus Jakarta Sans */
+  --mat-sys-plain-font: var(--font-sans);
+  --mat-sys-brand-font: var(--font-sans);
+  --mat-sys-body-large-font: var(--font-sans);
+  --mat-sys-body-medium-font: var(--font-sans);
+  --mat-sys-body-small-font: var(--font-sans);
+  --mat-sys-label-large-font: var(--font-sans);
+  --mat-sys-label-medium-font: var(--font-sans);
+  --mat-sys-label-small-font: var(--font-sans);
+  --mat-sys-title-large-font: var(--font-sans);
+  --mat-sys-title-medium-font: var(--font-sans);
+  --mat-sys-title-small-font: var(--font-sans);
+}
+
+@layer base {
+  html {
+    height: 100%;
+  }
+
+  body {
+    min-height: 100%;
+    margin: 0;
+    background-color: var(--color-surface-alt);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: var(--color-primary);
+    /* Tailwind's preflight quita el subrayado por defecto; se restituye aquí
+       para los enlaces de contenido (la navegación usa `no-underline`). */
+    text-decoration: underline;
+  }
+
+  a:hover {
+    color: var(--color-primary-dark);
+  }
+
+  /* Foco visible y consistente para teclado. */
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-brand-200);
+    color: var(--color-brand-950);
+  }
+}
+
+/* ==========================================================================
+   Componentes SIGET sobre Angular Material (filtros, dropdowns y tablas)
+   ========================================================================== */
+
+.siget-filter-field {
+  --mat-form-field-container-height: 42px;
+  --mat-form-field-container-vertical-padding: 9px;
+  --mat-form-field-container-text-font: var(--font-sans);
+  --mat-form-field-container-text-size: 0.875rem;
+  --mat-form-field-outlined-container-shape: 8px;
+  --mat-form-field-outlined-outline-color: var(--color-border-strong);
+  --mat-form-field-outlined-hover-outline-color: var(--color-text-muted);
+  --mat-form-field-outlined-focus-outline-color: var(--color-primary);
+  --mat-form-field-outlined-label-text-color: var(--color-text-muted);
+  --mat-form-field-outlined-focus-label-text-color: var(--color-primary);
+  --mat-select-trigger-text-font: var(--font-sans);
+  --mat-select-trigger-text-size: 0.875rem;
+  --mat-select-enabled-arrow-color: var(--color-text-muted);
+  --mat-select-focused-arrow-color: var(--color-primary);
+  --mat-datepicker-toggle-icon-color: var(--color-text-muted);
+}
+
+.mat-mdc-select-panel {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow-pop);
+  padding: 0.25rem;
+  --mat-option-label-text-font: var(--font-sans);
+  --mat-option-label-text-size: 0.875rem;
+  --mat-option-selected-state-layer-color: var(--color-primary-soft);
+  --mat-option-selected-state-label-text-color: var(--color-primary-soft-text);
+  --mat-option-hover-state-layer-color: var(--color-surface-alt);
+}
+
+.mat-mdc-select-panel .mat-mdc-option {
+  border-radius: 0.5rem;
+  min-height: 38px;
+}
+
+.siget-table {
+  --mat-table-background-color: var(--color-surface);
+  --mat-table-header-container-height: 44px;
+  --mat-table-row-item-container-height: 54px;
+  --mat-table-row-item-outline-color: var(--color-border);
+  --mat-table-header-headline-font: var(--font-sans);
+  --mat-table-header-headline-size: 0.72rem;
+  --mat-table-header-headline-weight: 600;
+  --mat-table-header-headline-tracking: 0.05em;
+  --mat-table-header-headline-color: var(--color-text-muted);
+  --mat-table-row-item-label-text-font: var(--font-sans);
+  --mat-table-row-item-label-text-size: 0.875rem;
+  --mat-table-row-item-label-text-color: var(--color-text);
+  --mat-sort-arrow-color: var(--color-primary);
+}
+
+.siget-table .mat-mdc-header-row {
+  background-color: var(--color-surface-sunken);
+}
+
+.siget-table .mat-mdc-header-cell {
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--color-border);
+  padding-inline: 1rem;
+}
+
+.siget-table .mat-mdc-cell {
+  padding-inline: 1rem;
+  border-bottom-color: var(--color-border);
+}
+
+.siget-table .mat-mdc-row {
+  transition: background-color 150ms ease;
+}
+
+.siget-table .mat-mdc-row:hover {
+  background-color: var(--color-surface-alt);
+}
+
+.siget-table .mat-mdc-row:last-child .mat-mdc-cell {
+  border-bottom: 0;
+}

@@ -1,24 +1,105 @@
-<section class="block">
-  <h1 class="mb-1.5 text-3xl font-extrabold text-text">{{ appName }}</h1>
-  <p class="mb-7 text-text-muted">
-    {{ appDescription }}. Frontend Angular 22 conectado a la API REST de Spring Boot.
-  </p>
+<!--
+  Inicio: panel de trabajo del sistema de tickets.
 
-  <div class="mb-7 grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4">
-    <app-card title="Frontend">
-      <p>
-        Rutas lazy, arquitectura por áreas y componentes standalone con signals. Enlazado con el
-        backend mediante <code>ApiService</code>.
-      </p>
-    </app-card>
+  Tres bloques, en el orden en que se usan:
 
-    <app-card title="Backend">
-      <p>
-        API REST en <code>Backend/</code>. En desarrollo el proxy de Angular
-        (<code>proxy.conf.json</code>) reenvía <code>/api</code> a <code>localhost:8080</code>.
-      </p>
-    </app-card>
-  </div>
+  1. **Acción principal**: lo primero que hace el usuario según su rol
+     (registrar un ticket o abrir la bandeja de trabajo).
+  2. **Ciclo de vida**: cómo avanza un ticket, para entender el flujo sin
+     tener que abrir un ticket.
+  3. **Otras áreas**: el resto de secciones que su rol puede usar.
+-->
+<app-page-header title="Inicio" [subtitle]="subtitulo()" />
 
-  <app-button label="Ir al tablero" variant="secondary" (pressed)="openDashboard()" />
+@if (principal(); as area) {
+  <!-- Acción principal del rol. -->
+  <section
+    class="mb-8 rounded-xl border border-brand-200 bg-brand-50 p-5 md:p-6"
+    aria-labelledby="area-principal"
+  >
+    <p class="m-0 text-xs font-semibold tracking-wider text-brand-700 uppercase">
+      Acción principal
+    </p>
+
+    <h2 id="area-principal" class="mt-1 mb-2 text-xl font-bold text-text">
+      {{ area.etiqueta }}
+    </h2>
+
+    <p class="m-0 text-[0.95rem] text-text-muted">{{ area.descripcion }}</p>
+
+    <ul class="mt-4 grid gap-2 md:grid-cols-2">
+      @for (punto of area.detalle; track punto) {
+        <li class="flex items-start gap-2 text-[0.95rem] text-text">
+          <span class="mt-2 size-1.5 shrink-0 rounded-full bg-brand-600" aria-hidden="true"></span>
+          <span>{{ punto }}</span>
+        </li>
+      }
+    </ul>
+
+    <a class="mt-5 inline-block no-underline" [routerLink]="area.ruta">
+      <app-button [label]="etiquetaAccion()" size="lg" />
+    </a>
+  </section>
+}
+
+<!-- Cómo avanza un ticket: el flujo, paso a paso. -->
+<section class="mb-8" aria-labelledby="ciclo">
+  <h2 id="ciclo" class="mb-3 text-lg font-bold text-text">Cómo avanza un ticket</h2>
+
+  <ol class="grid gap-3 md:grid-cols-3">
+    @for (paso of pasos; track paso.numero) {
+      <li class="rounded-xl border border-border bg-surface p-4 shadow-card">
+        <span
+          class="flex size-7 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white"
+          >{{ paso.numero }}</span
+        >
+        <h3 class="mt-3 mb-1 text-[1rem] font-semibold text-text">{{ paso.titulo }}</h3>
+        <p class="m-0 text-[0.9rem] text-text-muted">{{ paso.detalle }}</p>
+      </li>
+    }
+  </ol>
 </section>
+
+<!-- El resto de áreas del rol. -->
+@if (secundarias().length > 0) {
+  <section aria-labelledby="areas">
+    <h2 id="areas" class="mb-3 text-lg font-bold text-text">Otras áreas de tu rol</h2>
+
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      @for (area of secundarias(); track area.ruta) {
+        <article
+          class="flex flex-col rounded-xl border border-border bg-surface p-5 shadow-card transition hover:border-brand-200 hover:shadow-pop"
+        >
+          <p class="m-0 text-xs font-semibold tracking-wider text-text-muted uppercase">
+            {{ area.seccion === 'administracion' ? 'Administración' : 'Operación' }}
+          </p>
+
+          <h3 data-area class="mt-1 mb-2 text-[1.05rem] font-bold text-text">
+            {{ area.etiqueta }}
+          </h3>
+
+          <p class="m-0 text-[0.95rem] text-text-muted">{{ area.descripcion }}</p>
+
+          <ul class="mt-3 flex-1 space-y-1.5">
+            @for (punto of area.detalle; track punto) {
+              <li class="flex items-start gap-2 text-[0.9rem] text-text-muted">
+                <span
+                  class="mt-2 size-1.5 shrink-0 rounded-full bg-brand-500"
+                  aria-hidden="true"
+                ></span>
+                <span>{{ punto }}</span>
+              </li>
+            }
+          </ul>
+
+          <a
+            class="mt-4 inline-flex items-center gap-1 font-semibold text-primary no-underline hover:underline"
+            [routerLink]="area.ruta"
+          >
+            Ir a {{ area.etiqueta }} →
+          </a>
+        </article>
+      }
+    </div>
+  </section>
+}

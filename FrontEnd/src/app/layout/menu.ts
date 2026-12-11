@@ -1,5 +1,11 @@
 import { RolNombre } from '../shared/models/usuario';
 
+/** Identificador del icono SVG que representa cada entrada del menú. */
+export type MenuIcon = 'home' | 'tickets' | 'my-tickets' | 'dashboard' | 'catalogs' | 'users';
+
+/** Agrupación visual de la barra lateral. */
+export type MenuSection = 'operacion' | 'administracion';
+
 /**
  * **Lista declarativa del menú lateral.**
  *
@@ -13,10 +19,16 @@ import { RolNombre } from '../shared/models/usuario';
 export interface MenuEntry {
   /** Texto que se muestra en el menú. */
   etiqueta: string;
+  /** Descripción breve de la sección; la usa la pantalla de inicio. */
+  descripcion: string;
   /** Ruta de la sección. */
   ruta: string;
   /** Roles que pueden ver esta entrada. */
   roles: readonly RolNombre[];
+  /** Icono de la entrada en la barra lateral. */
+  icono?: MenuIcon;
+  /** Sección de la barra lateral a la que pertenece la entrada. */
+  seccion?: MenuSection;
   /**
    * Si la entrada sólo debe quedar activa en su ruta exacta.
    *
@@ -46,35 +58,53 @@ export const TODOS_LOS_ROLES: readonly RolNombre[] = [
 export const MENU_ENTRIES: readonly MenuEntry[] = [
   {
     etiqueta: 'Inicio',
+    descripcion: 'Áreas del sistema disponibles para tu rol.',
     ruta: '/',
     roles: TODOS_LOS_ROLES,
+    icono: 'home',
+    seccion: 'operacion',
     exacto: true,
   },
   {
     etiqueta: 'Tickets',
+    descripcion: 'Bandeja de trabajo: filtros, ordenamiento y paginación de los tickets.',
     ruta: '/tickets',
     roles: ['TECNICO', 'COORDINADOR', 'ADMINISTRADOR'],
+    icono: 'tickets',
+    seccion: 'operacion',
   },
   {
     etiqueta: 'Mis tickets',
+    descripcion: 'Los tickets que registraste, con su estado y su SLA.',
     ruta: '/tickets/mios',
     roles: ['SOLICITANTE'],
+    icono: 'my-tickets',
+    seccion: 'operacion',
     exacto: true,
   },
   {
     etiqueta: 'Tablero',
+    descripcion: 'Indicadores de volumen, cumplimiento de SLA y tiempos de resolución.',
     ruta: '/tablero',
     roles: ['COORDINADOR', 'ADMINISTRADOR'],
+    icono: 'dashboard',
+    seccion: 'operacion',
   },
   {
     etiqueta: 'Catálogos',
+    descripcion: 'Categorías, prioridades y estados del ciclo de vida.',
     ruta: '/admin/catalogos',
     roles: ['ADMINISTRADOR'],
+    icono: 'catalogs',
+    seccion: 'administracion',
   },
   {
     etiqueta: 'Usuarios',
+    descripcion: 'Alta, edición, roles y activación de usuarios.',
     ruta: '/admin/usuarios',
     roles: ['ADMINISTRADOR'],
+    icono: 'users',
+    seccion: 'administracion',
   },
 ];
 

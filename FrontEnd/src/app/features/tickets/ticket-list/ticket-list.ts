@@ -60,7 +60,7 @@ import {
   MatDatepickerInput,
   MatDatepickerToggle,
 } from '@angular/material/datepicker';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatFormField, MatLabel, MatSuffix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSort, MatSortHeader } from '@angular/material/sort';
@@ -132,6 +132,7 @@ export interface EventoOrden {
     MatSelect,
     MatSort,
     MatSortHeader,
+    MatSuffix,
     MatTable,
     PageHeader,
     Paginator,
@@ -306,15 +307,14 @@ export class TicketList implements OnInit {
       : 'Todavía no hay tickets registrados en el sistema.',
   );
 
+  /** Cantidad de filtros activos en este momento. */
+  protected readonly filtrosActivos = computed(() => {
+    const { desde, hasta } = this.rango();
+    return [this.estado(), this.prioridad(), this.tecnico(), desde, hasta].filter(Boolean).length;
+  });
+
   /** `true` si hay algún filtro activo. */
-  protected readonly hayFiltros = computed(
-    () =>
-      Boolean(this.estado()) ||
-      Boolean(this.prioridad()) ||
-      Boolean(this.tecnico()) ||
-      Boolean(this.rango().desde) ||
-      Boolean(this.rango().hasta),
-  );
+  protected readonly hayFiltros = computed(() => this.filtrosActivos() > 0);
 
   ngOnInit(): void {
     this.cargarCatalogos();

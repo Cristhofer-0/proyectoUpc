@@ -4,24 +4,25 @@ import { EstadoTicket } from '../../models/ticket';
 /**
  * Colores de cada estado del ciclo de vida.
  *
- * Se usan **únicamente tokens del tema** (`src/styles.css`): nada de colores
- * sueltos. La paleta reparte los siete estados entre familias que el
- * usuario distingue de un vistazo:
+ * Se usan **únicamente tokens del tema** (`src/styles/styles.css`): nada de
+ * colores sueltos. La paleta reparte los siete estados entre familias que el
+ * usuario distingue de un vistazo, y **ninguno usa el color de marca** (la
+ * marca es "acción", no un estado):
  *
- * - **Nuevo** → azul (`primary`): la solicitud acaba de entrar.
- * - **En análisis** → ámbar (`priority-media`): el técnico está evaluando.
- * - **En atención** → coral (`rose`): hay trabajo activo en curso.
+ * - **Nuevo** → azul (`status-abierto`): la solicitud acaba de entrar.
+ * - **En análisis** → violeta (`status-en-progreso`): el técnico está evaluando.
+ * - **En atención** → ámbar (`priority-media`): hay trabajo activo en curso.
  * - **En espera de terceros** → gris (`text-muted`): bloqueado por fuera.
- * - **Resuelto** → verde (`sla-cumplido`): solucionado dentro del SLA.
+ * - **Resuelto** → verde (`status-resuelto`): solucionado dentro del SLA.
  * - **Cerrado** → carbón (`text`): finalizado y archivado.
- * - **Reabierto** → rojo (`sla-vencido`): volvió a abrirse.
+ * - **Reabierto** → carmesí (`sla-vencido`): volvió a abrirse.
  */
 const ESTADO_CLASSES: Record<EstadoTicket, string> = {
-  Nuevo: 'border-primary/30 bg-primary/10 text-primary',
-  'En análisis': 'border-priority-media/30 bg-priority-media/10 text-priority-media',
-  'En atención': 'border-rose/30 bg-rose/10 text-rose',
+  Nuevo: 'border-status-abierto/30 bg-status-abierto/10 text-status-abierto',
+  'En análisis': 'border-status-en-progreso/30 bg-status-en-progreso/10 text-status-en-progreso',
+  'En atención': 'border-priority-media/30 bg-priority-media/10 text-priority-media',
   'En espera de terceros': 'border-border bg-surface-alt text-text-muted',
-  Resuelto: 'border-sla-cumplido/30 bg-sla-cumplido/10 text-sla-cumplido',
+  Resuelto: 'border-status-resuelto/30 bg-status-resuelto/10 text-status-resuelto',
   Cerrado: 'border-border bg-surface-alt text-text',
   Reabierto: 'border-sla-vencido/30 bg-sla-vencido/10 text-sla-vencido',
 };

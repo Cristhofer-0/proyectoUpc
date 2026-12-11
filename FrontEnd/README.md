@@ -70,7 +70,9 @@ src/
 │       └── dashboard/               ruta protegida por authGuard
 ├── environments/                  environment.ts (prod) y environment.development.ts
 ├── public/                        recursos estáticos (favicon, imágenes)
-└── styles.scss                    estilos globales y variables CSS
+└── styles/
+    ├── styles.css                 estilos globales: tokens del tema (@theme) y tema de Material
+    └── PaletaColores.MD           guía de color del producto: qué color es y cuándo usarlo
 ```
 
 ### Rutas
@@ -161,12 +163,12 @@ datos ni las reglas del mock.
 > el sistema. Cuando Spring Boot esté listo, `useMockApi` pasa a `false` y el login valida contra
 > las credenciales del backend (hash + tabla `usuarios`).
 
-| Rol           | Correo                   | Contraseña     |
-| ------------- | ------------------------ | -------------- |
-| Solicitante   | `solicitante@upc.edu.pe` | `Password123!` |
-| Técnico       | `tecnico@upc.edu.pe`     | `Password123!` |
-| Coordinador   | `coordinador@upc.edu.pe` | `Password123!` |
-| Administrador | `admin@upc.edu.pe`       | `Password123!` |
+| Rol           | Correo                   | Contraseña        |
+| ------------- | ------------------------ | ----------------- |
+| Solicitante   | `solicitante@upc.edu.pe` | `Password123!`    |
+| Técnico       | `tecnico@upc.edu.pe`     | `Password123!`    |
+| Coordinador   | `coordinador@upc.edu.pe` | `Password123!`    |
+| Administrador | `admin@admin.com`        | `admin@admin.com` |
 
 Los datos del mock son **efímeros**: se reinician al recargar la página (es intencional; no
 conviene persistir datos inventados en el navegador).

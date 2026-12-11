@@ -1,12 +1,13 @@
-<div class="flex min-h-screen flex-col">
+<div class="flex min-h-screen flex-col bg-surface-alt">
   <app-header />
 
   <div class="flex flex-1 flex-col md:flex-row">
     <app-sidebar />
-    <main class="w-full max-w-[1100px] flex-1 p-7">
-      <router-outlet />
-    </main>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <main class="w-full max-w-[1160px] flex-1 p-6 md:p-8">
+        <router-outlet />
+      </main>
+      <app-footer />
+    </div>
   </div>
-
-  <app-footer />
 </div>

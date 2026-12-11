@@ -90,6 +90,16 @@ describe('mock-router', () => {
       expect(sesion.user.roles).toEqual(['TECNICO']);
     });
 
+    it('acepta las credenciales fijas del administrador', () => {
+      const sesion = ejecutar('POST', '/api/auth/login', {
+        cuerpo: { email: 'admin@admin.com', password: 'admin@admin.com' },
+      }) as SesionMock;
+
+      expect(sesion.token).toBe(`${PREFIJO_TOKEN}usr-004`);
+      expect(sesion.user.email).toBe('admin@admin.com');
+      expect(sesion.user.roles).toEqual(['ADMINISTRADOR']);
+    });
+
     it('rechaza una contraseña incorrecta con 401 (CP-012)', () => {
       const error = ejecutarConError('POST', '/api/auth/login', {
         cuerpo: { email: 'tecnico@upc.edu.pe', password: 'incorrecta' },

@@ -1,65 +1,49 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { SerieGrafico, colorDe, formatearNumero, recortar } from '../charts/chart-series';
+import {
+  ApexAxisChartSeries,
+  ApexChart,
+  ApexDataLabels,
+  ApexFill,
+  ApexGrid,
+  ApexMarkers,
+  ApexStroke,
+  ApexTooltip,
+  ApexXAxis,
+  ApexYAxis,
+  ChartComponent,
+} from 'ng-apexcharts';
+import {
+  FUENTE_GRAFICOS,
+  SerieGrafico,
+  formatearNumero,
+  resolverColorCss,
+  soportaApexCharts,
+} from '../charts/chart-series';
 
-/** Punto de la línea, ya posicionado dentro del lienzo. */
-interface Punto {
-  /** Etiqueta de la categoría (mes). */
-  etiqueta: string;
-  /** Etiqueta recortada para el eje horizontal. */
-  etiquetaCorta: string;
-  /** Valor de la categoría. */
-  valor: number;
-  /** Valor formateado. */
-  valorTexto: string;
-  /** Color del trazo. */
-  color: string;
-  /** Coordenadas del punto. */
-  x: number;
-  y: number;
+/** Opciones calculadas para `apx-chart` en el gráfico de evolución. */
+export interface OpcionesLineaApex {
+  series: ApexAxisChartSeries;
+  chart: ApexChart;
+  colors: string[];
+  stroke: ApexStroke;
+  fill: ApexFill;
+  markers: ApexMarkers;
+  dataLabels: ApexDataLabels;
+  xaxis: ApexXAxis;
+  yaxis: ApexYAxis;
+  grid: ApexGrid;
+  tooltip: ApexTooltip;
 }
-
-/** Marca de la escala de valores. */
-interface MarcaEje {
-  /** Valor de la marca. */
-  valor: number;
-  /** Texto de la marca. */
-  texto: string;
-  /** Coordenada vertical de la línea. */
-  y: number;
-}
-
-/** Ancho del lienzo del gráfico (coordenadas del `viewBox`). */
-const ANCHO = 640;
-/** Alto del lienzo. */
-const ALTO = 260;
-/** Margen izquierdo (eje de valores). */
-const MARGEN_IZQUIERDO = 44;
-/** Margen derecho. */
-const MARGEN_DERECHO = 16;
-/** Margen superior. */
-const MARGEN_SUPERIOR = 20;
-/** Margen inferior (etiquetas de mes). */
-const MARGEN_INFERIOR = 44;
-/** Longitud máxima de la etiqueta de un mes. */
-const LARGO_ETIQUETA = 8;
 
 /**
- * Gráfico de líneas en **SVG nativo** (HU-009, E4-T2).
+ * Gráfico de evolución temporal con **ApexCharts** (`ng-apexcharts`) (HU-009, E4-T2).
  *
- * Muestra la **evolución mensual** de los tickets creados.
- *
- * ## Accesibilidad
- *
- * El SVG es decorativo (`aria-hidden="true"`) y los datos se exponen en una
- * tabla `sr-only`.
- *
- * ## Sin librerías
- *
- * La línea se calcula en TypeScript (coordenadas de cada punto) y se pinta con
- * un `<polyline>` y un `<polygon>` de área.
+ * Muestra la **evolución mensual** de los tickets creados como un gráfico de
+ * área suave con degradado cálido y expone los datos en una tabla `sr-only`.
  */
 @Component({
   selector: 'app-line-chart',
+  imports: [ChartComponent],
   templateUrl: './line-chart.html',
   host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,91 +62,93 @@ export class LineChart {
   readonly decimales = input(0);
 
   /** Color de la línea. */
-  readonly colorLinea = input('#1d4ed8');
+  readonly colorLinea = input('var(--color-chart-1)');
 
-  /** Valor máximo de la escala (nunca menor que 1). */
-  protected readonly maximo = computed(() => Math.max(1, ...this.datos().map((d) => d.valor)));
+  /** Indica si el entorno soporta medición SVG para renderizar ApexCharts. */
+  protected readonly soportaGrafico = soportaApexCharts();
 
-  /** Marcas de la rejilla (0, 25 %, 50 %, 75 % y 100 % del máximo). */
-  protected readonly marcas = computed<MarcaEje[]>(() => {
-    const maximo = this.maximo();
-    const alturaGrafico = ALTO - MARGEN_SUPERIOR - MARGEN_INFERIOR;
-    const base = MARGEN_SUPERIOR + alturaGrafico;
-
-    return [0, 0.25, 0.5, 0.75, 1].map((factor) => {
-      const valor = maximo * factor;
-
-      return {
-        valor,
-        texto: formatearNumero(valor, Number.isInteger(valor) ? 0 : 1),
-        y: base - (valor / maximo) * alturaGrafico,
-      };
-    });
-  });
-
-  /** Puntos de la línea, ya posicionados. */
-  protected readonly puntos = computed<Punto[]>(() => {
-    const datos = this.datos();
-
-    if (datos.length === 0) {
-      return [];
-    }
-
-    const anchoGrafico = ANCHO - MARGEN_IZQUIERDO - MARGEN_DERECHO;
-    const alturaGrafico = ALTO - MARGEN_SUPERIOR - MARGEN_INFERIOR;
-    const base = MARGEN_SUPERIOR + alturaGrafico;
-    const maximo = this.maximo();
-    const paso = datos.length > 1 ? anchoGrafico / (datos.length - 1) : 0;
-
-    return datos.map((dato, indice) => ({
+  /** Filas formateadas para la tabla accesible. */
+  protected readonly filas = computed(() =>
+    this.datos().map((dato) => ({
       etiqueta: dato.etiqueta,
-      etiquetaCorta: recortar(dato.etiqueta, LARGO_ETIQUETA),
-      valor: dato.valor,
       valorTexto: `${formatearNumero(dato.valor, this.decimales())}${this.sufijo()}`,
-      color: colorDe(dato, indice),
-      x:
-        datos.length > 1
-          ? MARGEN_IZQUIERDO + indice * paso
-          : MARGEN_IZQUIERDO + anchoGrafico / 2,
-      y: base - (dato.valor / maximo) * alturaGrafico,
-    }));
-  });
-
-  /** Trazo de la línea (atributo `points` del `polyline`). */
-  protected readonly trazo = computed(() =>
-    this.puntos()
-      .map((punto) => `${punto.x},${punto.y}`)
-      .join(' '),
+    })),
   );
 
-  /** Polígono del área bajo la línea. */
-  protected readonly area = computed(() => {
-    const puntos = this.puntos();
+  /** Configuración reactiva de ApexCharts para el gráfico de evolución. */
+  protected readonly opciones = computed<OpcionesLineaApex>(() => {
+    const datos = this.datos();
+    const decimales = this.decimales();
+    const sufijo = this.sufijo();
+    const colorLinea = resolverColorCss(this.colorLinea());
+    const colorMuted = resolverColorCss('var(--color-text-muted)');
+    const colorBorde = resolverColorCss('var(--color-border)');
+    const colorSuperficie = resolverColorCss('var(--color-surface)');
 
-    if (puntos.length === 0) {
-      return '';
-    }
-
-    const base = MARGEN_SUPERIOR + (ALTO - MARGEN_SUPERIOR - MARGEN_INFERIOR);
-    const arriba = puntos.map((punto) => `${punto.x},${punto.y}`).join(' ');
-    const abajo = puntos
-      .slice()
-      .reverse()
-      .map((punto) => `${punto.x},${base}`)
-      .join(' ');
-
-    return `${arriba} ${abajo}`;
-  });
-
-  /** `viewBox` del SVG. */
-  protected readonly viewBox = `0 0 ${ANCHO} ${ALTO}`;
-
-  /** Texto alternativo del gráfico (resumen de los datos). */
-  protected readonly resumen = computed(() => {
-    const total = this.datos().reduce((suma, dato) => suma + dato.valor, 0);
-
-    return `${this.titulo()}. Total: ${total}. ${this.puntos()
-      .map((punto) => `${punto.etiqueta}: ${punto.valorTexto}`)
-      .join('. ')}`;
+    return {
+      series: [
+        {
+          name: this.titulo(),
+          data: datos.map((dato) => dato.valor),
+        },
+      ],
+      chart: {
+        type: 'area',
+        height: 280,
+        fontFamily: FUENTE_GRAFICOS,
+        toolbar: { show: false },
+        zoom: { enabled: false },
+      },
+      colors: [colorLinea],
+      stroke: {
+        curve: 'smooth',
+        width: 3,
+      },
+      fill: {
+        type: 'gradient',
+        gradient: {
+          shadeIntensity: 1,
+          opacityFrom: 0.3,
+          opacityTo: 0.02,
+          stops: [0, 95, 100],
+        },
+      },
+      markers: {
+        size: 4,
+        strokeWidth: 2,
+        strokeColors: colorSuperficie,
+        hover: { size: 6 },
+      },
+      dataLabels: { enabled: false },
+      xaxis: {
+        categories: datos.map((dato) => dato.etiqueta),
+        labels: {
+          style: {
+            colors: colorMuted,
+            fontSize: '12px',
+          },
+        },
+        axisBorder: { show: false },
+        axisTicks: { show: false },
+      },
+      yaxis: {
+        labels: {
+          style: {
+            colors: colorMuted,
+            fontSize: '12px',
+          },
+          formatter: (val: number) => formatearNumero(val, Number.isInteger(val) ? 0 : 1),
+        },
+      },
+      grid: {
+        borderColor: colorBorde,
+        strokeDashArray: 4,
+      },
+      tooltip: {
+        y: {
+          formatter: (val: number) => `${formatearNumero(val, decimales)}${sufijo}`,
+        },
+      },
+    };
   });
 }

@@ -26,19 +26,19 @@
     <!-- Tarjetas de KPI (CP-019). -->
     <ul class="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-5">
       @for (kpi of kpis(); track kpi.etiqueta) {
-        <li class="rounded-xl border border-border bg-surface p-5 shadow-sm">
-          <p class="m-0 text-[0.8rem] font-semibold tracking-wide text-text-muted uppercase">
+        <li class="rounded-xl border border-border bg-surface p-5 shadow-card">
+          <p class="m-0 text-xs font-semibold tracking-wider text-text-muted uppercase">
             {{ kpi.etiqueta }}
           </p>
-          <p class="mt-2 mb-0 text-3xl font-extrabold {{ kpi.clases }}">{{ kpi.valor }}</p>
-          <p class="mt-2 mb-0 text-[0.8rem] text-text-muted">{{ kpi.detalle }}</p>
+          <p class="mt-2 mb-0 text-3xl font-extrabold tabular-nums {{ kpi.clases }}">{{ kpi.valor }}</p>
+          <p class="mt-2 mb-0 text-xs text-text-muted">{{ kpi.detalle }}</p>
         </li>
       }
     </ul>
 
     <!-- ============================ Gráficos ============================== -->
     <div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <div class="rounded-xl border border-border bg-surface p-5 shadow-sm">
+      <div class="rounded-xl border border-border bg-surface p-5 shadow-card">
         <app-bar-chart
           titulo="Tickets por estado"
           [datos]="seriePorEstado()"
@@ -46,7 +46,7 @@
         />
       </div>
 
-      <div class="rounded-xl border border-border bg-surface p-5 shadow-sm">
+      <div class="rounded-xl border border-border bg-surface p-5 shadow-card">
         <app-donut-chart
           titulo="Tickets por prioridad"
           textoCentral="tickets"
@@ -54,7 +54,7 @@
         />
       </div>
 
-      <div class="rounded-xl border border-border bg-surface p-5 shadow-sm">
+      <div class="rounded-xl border border-border bg-surface p-5 shadow-card">
         <app-bar-chart
           titulo="Tickets por técnico"
           [datos]="seriePorTecnico()"
@@ -63,7 +63,7 @@
         />
       </div>
 
-      <div class="rounded-xl border border-border bg-surface p-5 shadow-sm">
+      <div class="rounded-xl border border-border bg-surface p-5 shadow-card">
         @if (evolucionCargando()) {
           <app-loading-state message="Cargando evolución mensual…" />
         } @else if (evolucionError(); as mensaje) {

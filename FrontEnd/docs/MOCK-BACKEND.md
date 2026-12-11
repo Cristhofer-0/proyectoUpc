@@ -108,7 +108,8 @@ Idéntico al §3.5 del plan, con el sobre `{ data, message }` y los errores
 ### Datos semilla
 
 - **4 usuarios**, uno por rol, con contraseña conocida para las pruebas manuales (ej. `Password123!`):
-  `solicitante@upc.edu.pe`, `tecnico@upc.edu.pe`, `coordinador@upc.edu.pe`, `admin@upc.edu.pe`.
+  `solicitante@upc.edu.pe`, `tecnico@upc.edu.pe`, `coordinador@upc.edu.pe`, `admin@admin.com`
+  (contraseña `admin@admin.com`).
   El README debe documentar estas credenciales como **exclusivas del mock**.
 - **Catálogos**: 3 categorías (Hardware, Software, Red), 3 prioridades (Alta 4 h, Media 24 h,
   Baja 72 h), 7 estados con su `orden`.

@@ -1,50 +1,52 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { SerieGrafico, colorDe, formatearNumero } from '../charts/chart-series';
+import {
+  ApexChart,
+  ApexDataLabels,
+  ApexLegend,
+  ApexNonAxisChartSeries,
+  ApexPlotOptions,
+  ApexStroke,
+  ApexTooltip,
+  ChartComponent,
+} from 'ng-apexcharts';
+import {
+  FUENTE_GRAFICOS,
+  SerieGrafico,
+  colorDe,
+  formatearNumero,
+  resolverColorCss,
+  soportaApexCharts,
+} from '../charts/chart-series';
 
-/** Segmento de la dona, ya calculado. */
-interface Segmento {
-  /** Etiqueta de la categoría. */
+/** Fila formateada de la dona para accesibilidad. */
+interface SegmentoResumen {
   etiqueta: string;
-  /** Valor de la categoría. */
-  valor: number;
-  /** Texto del valor con su porcentaje. */
   valorTexto: string;
-  /** Porcentaje sobre el total (0-100). */
-  porcentaje: number;
-  /** Color del segmento. */
-  color: string;
-  /** Longitud del arco (`stroke-dasharray`). */
-  longitud: number;
-  /** Desplazamiento acumulado del arco (`stroke-dashoffset`). */
-  desplazamiento: number;
 }
 
-/** Radio de la dona. */
-const RADIO = 84;
-/** Grosor del anillo. */
-const GROSOR = 30;
-/** Centro de la dona dentro del `viewBox`. */
-const CENTRO = 120;
-/** Circunferencia de la dona (2·π·r). */
-const CIRCUNFERENCIA = 2 * Math.PI * RADIO;
+/** Opciones calculadas para `apx-chart` en el gráfico de dona. */
+export interface OpcionesDonaApex {
+  series: ApexNonAxisChartSeries;
+  labels: string[];
+  colors: string[];
+  chart: ApexChart;
+  stroke: ApexStroke;
+  plotOptions: ApexPlotOptions;
+  dataLabels: ApexDataLabels;
+  legend: ApexLegend;
+  tooltip: ApexTooltip;
+}
 
 /**
- * Gráfico de dona en **SVG nativo** (HU-009, E4-T2).
+ * Gráfico de dona con **ApexCharts** (`ng-apexcharts`) (HU-009, E4-T2).
  *
- * Muestra el reparto de tickets por **prioridad**.
- *
- * ## Accesibilidad
- *
- * El SVG es decorativo (`aria-hidden="true"`) y los datos se exponen en una
- * tabla `sr-only` con el valor y el porcentaje de cada categoría.
- *
- * ## Sin librerías
- *
- * El anillo se dibuja con la técnica habitual de `stroke-dasharray` sobre un
- * único `<circle>`: cada segmento es un tramo del circumference desplazado.
+ * Muestra el reparto de tickets por **prioridad** usando una serie plana
+ * (`number[]`) según las reglas de gráficos circulares de ApexCharts, y expone
+ * los datos completos en una tabla `sr-only` para lectores de pantalla.
  */
 @Component({
   selector: 'app-donut-chart',
+  imports: [ChartComponent],
   templateUrl: './donut-chart.html',
   host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,57 +64,99 @@ export class DonutChart {
   /** Número de decimales con los que se muestran los valores. */
   readonly decimales = input(0);
 
+  /** Indica si el entorno soporta medición SVG para renderizar ApexCharts. */
+  protected readonly soportaGrafico = soportaApexCharts();
+
   /** Total de la serie. */
   protected readonly total = computed(() =>
     this.datos().reduce((suma, dato) => suma + dato.valor, 0),
   );
 
-  /** Segmentos de la dona, con su arco ya calculado. */
-  protected readonly segmentos = computed<Segmento[]>(() => {
+  /** Segmentos formateados para la tabla accesible. */
+  protected readonly segmentos = computed<SegmentoResumen[]>(() => {
     const total = this.total();
 
     if (total <= 0) {
       return [];
     }
 
-    let acumulado = 0;
-
-    return this.datos().map((dato, indice) => {
-      const longitud = (dato.valor / total) * CIRCUNFERENCIA;
-      const segmento: Segmento = {
-        etiqueta: dato.etiqueta,
-        valor: dato.valor,
-        valorTexto: `${formatearNumero(dato.valor, this.decimales())} (${formatearNumero(
-          (dato.valor / total) * 100,
-          1,
-        )} %)`,
-        porcentaje: (dato.valor / total) * 100,
-        color: colorDe(dato, indice),
-        longitud,
-        desplazamiento: -acumulado,
-      };
-
-      acumulado += longitud;
-
-      return segmento;
-    });
+    return this.datos().map((dato) => ({
+      etiqueta: dato.etiqueta,
+      valorTexto: `${formatearNumero(dato.valor, this.decimales())} (${formatearNumero(
+        (dato.valor / total) * 100,
+        1,
+      )} %)`,
+    }));
   });
 
-  /** `viewBox` del SVG. */
-  protected readonly viewBox = '0 0 240 240';
-
-  /** Radio del anillo usado por la pista de fondo. */
-  protected readonly radio = RADIO;
-
-  /** Circunferencia del anillo (para el `stroke-dasharray` de la pista). */
-  protected readonly circunferencia = CIRCUNFERENCIA;
-
-  /** Texto alternativo del gráfico (resumen de los datos). */
-  protected readonly resumen = computed(() => {
+  /** Configuración reactiva de ApexCharts para el gráfico de dona. */
+  protected readonly opciones = computed<OpcionesDonaApex>(() => {
+    const datos = this.datos();
     const total = this.total();
+    const decimales = this.decimales();
+    const textoCentral = this.textoCentral();
+    const colorTexto = resolverColorCss('var(--color-text)');
+    const colorMuted = resolverColorCss('var(--color-text-muted)');
+    const colorSuperficie = resolverColorCss('var(--color-surface)');
 
-    return `${this.titulo()}. Total: ${total}. ${this.segmentos()
-      .map((segmento) => `${segmento.etiqueta}: ${segmento.valorTexto}`)
-      .join('. ')}`;
+    return {
+      series: datos.map((dato) => dato.valor),
+      labels: datos.map((dato) => dato.etiqueta),
+      colors: datos.map((dato, indice) => resolverColorCss(colorDe(dato, indice))),
+      chart: {
+        type: 'donut',
+        height: 280,
+        fontFamily: FUENTE_GRAFICOS,
+        toolbar: { show: false },
+      },
+      stroke: {
+        width: 2,
+        colors: [colorSuperficie],
+      },
+      plotOptions: {
+        pie: {
+          donut: {
+            size: '68%',
+            labels: {
+              show: true,
+              name: {
+                show: true,
+                fontSize: '13px',
+                color: colorMuted,
+              },
+              value: {
+                show: true,
+                fontSize: '22px',
+                fontWeight: 700,
+                color: colorTexto,
+                formatter: (val: string) => formatearNumero(Number(val), decimales),
+              },
+              total: {
+                show: true,
+                label: textoCentral,
+                fontSize: '12px',
+                color: colorMuted,
+                formatter: () => formatearNumero(total, decimales),
+              },
+            },
+          },
+        },
+      },
+      dataLabels: { enabled: false },
+      legend: {
+        position: 'bottom',
+        fontSize: '13px',
+        labels: { colors: colorTexto },
+        markers: { size: 6 },
+      },
+      tooltip: {
+        y: {
+          formatter: (val: number) =>
+            `${formatearNumero(val, decimales)} (${
+              total > 0 ? formatearNumero((val / total) * 100, 1) : '0,0'
+            } %)`,
+        },
+      },
+    };
   });
 }

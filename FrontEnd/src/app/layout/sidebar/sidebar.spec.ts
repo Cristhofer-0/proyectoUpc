@@ -1,12 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { APP_CONFIG } from '../../core/config/app-config';
 import { AuthSession } from '../../core/models/auth';
 import { RolNombre } from '../../shared/models/usuario';
 import { MENU_ENTRIES } from '../menu';
-import { Sidebar } from './sidebar';
+import { SIDEBAR_COLLAPSED_KEY, Sidebar } from './sidebar';
 
 describe('Sidebar', () => {
   let component: Sidebar;
@@ -17,7 +17,11 @@ describe('Sidebar', () => {
 
     await TestBed.configureTestingModule({
       imports: [Sidebar],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'login', children: [] }]),
+      ],
     }).compileComponents();
   });
 
@@ -105,5 +109,84 @@ describe('Sidebar', () => {
     expect(porEtiqueta.get('Tablero')).toEqual(['COORDINADOR', 'ADMINISTRADOR']);
     expect(porEtiqueta.get('Catálogos')).toEqual(['ADMINISTRADOR']);
     expect(porEtiqueta.get('Usuarios')).toEqual(['ADMINISTRADOR']);
+  });
+
+  it('inicia expandido por defecto', () => {
+    fixture = render(['ADMINISTRADOR']);
+    const el = fixture.nativeElement as HTMLElement;
+    const boton = el.querySelector('button[aria-expanded]');
+    const aside = el.querySelector('aside');
+
+    expect(boton?.getAttribute('aria-expanded')).toBe('true');
+    expect(aside?.className).toContain('md:w-[240px]');
+  });
+
+  it('alterna entre modo compacto y expandido al hacer clic y persiste en localStorage', () => {
+    fixture = render(['ADMINISTRADOR']);
+    const el = fixture.nativeElement as HTMLElement;
+    const boton = el.querySelector<HTMLButtonElement>('button[aria-expanded]');
+    const aside = el.querySelector('aside');
+
+    expect(boton).toBeTruthy();
+
+    boton!.click();
+    fixture.detectChanges();
+
+    expect(boton!.getAttribute('aria-expanded')).toBe('false');
+    expect(aside?.className).toContain('md:w-[72px]');
+    expect(localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe('true');
+
+    boton!.click();
+    fixture.detectChanges();
+
+    expect(boton!.getAttribute('aria-expanded')).toBe('true');
+    expect(aside?.className).toContain('md:w-[240px]');
+    expect(localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe('false');
+  });
+
+  it('restaura el estado contraído desde localStorage al crearse', () => {
+    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, 'true');
+    fixture = render(['TECNICO']);
+    const el = fixture.nativeElement as HTMLElement;
+    const boton = el.querySelector('button[aria-expanded]');
+    const aside = el.querySelector('aside');
+
+    expect(boton?.getAttribute('aria-expanded')).toBe('false');
+    expect(aside?.className).toContain('md:w-[72px]');
+  });
+
+  it('muestra un icono SVG en cada enlace de navegación', () => {
+    fixture = render(['ADMINISTRADOR']);
+    const enlaces = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('nav a'),
+    );
+
+    expect(enlaces.length).toBeGreaterThan(0);
+    for (const enlace of enlaces) {
+      expect(enlace.querySelector('svg')).toBeTruthy();
+    }
+  });
+
+  it('muestra los datos del usuario, iniciales y rol al pie de la barra lateral', () => {
+    fixture = render(['SOLICITANTE']);
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.textContent).toContain('Ada Lovelace');
+    expect(el.textContent).toContain('AL');
+    expect(el.textContent).toContain('Solicitante');
+  });
+
+  it('cierra la sesión al pulsar "Salir" en el pie de la barra lateral', async () => {
+    fixture = render(['SOLICITANTE']);
+    const el = fixture.nativeElement as HTMLElement;
+    const botonSalir = el.querySelector<HTMLButtonElement>('button[aria-label="Cerrar sesión"]');
+
+    expect(botonSalir?.textContent).toContain('Salir');
+
+    botonSalir?.click();
+    await fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/login');
+    expect(localStorage.getItem(APP_CONFIG.sessionStorageKey)).toBeNull();
   });
 });

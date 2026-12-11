@@ -51,7 +51,7 @@ describe('StatusChip', () => {
 
     const clase = (fixture.nativeElement as HTMLElement).querySelector('span')?.className ?? '';
 
-    expect(clase).toContain('text-sla-cumplido');
+    expect(clase).toContain('text-status-resuelto');
   });
 
   it('distingue el estado reabierto con el color de error', () => {

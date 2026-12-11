@@ -1,4 +1,7 @@
 <!--
+  Barra lateral oscura (`ink`, según PaletaColores.MD §5) con alternancia entre
+  modo expandido (icono + texto) y compacto (solo iconos) en escritorio.
+
   El enlace activo se marca con la variante `aria-[current=page]:`, que Angular
   activa sobre el atributo `aria-current="page"` que inyecta `routerLinkActive`.
 
@@ -7,23 +10,289 @@
 -->
 @if (entradas().length > 0) {
   <aside
-    class="w-full shrink-0 border-b border-border bg-surface px-4 py-5 md:w-[220px] md:border-b-0 md:border-r"
+    class="flex w-full shrink-0 flex-col border-b border-line bg-ink text-bone md:border-b-0 md:border-r md:transition-[width] md:duration-200 md:ease-in-out {{
+      colapsado() ? 'md:w-[72px]' : 'md:w-[240px]'
+    }}"
   >
-    <p class="mb-2 mt-0 px-3 text-xs font-semibold tracking-wide text-text-muted uppercase">
-      Navegación
-    </p>
+    <!-- Cabecera interna del sidebar + botón para contraer/expandir en escritorio -->
+    <div
+      class="hidden items-center border-b border-line px-3 py-3 md:flex"
+      [class.justify-between]="!colapsado()"
+      [class.justify-center]="colapsado()"
+    >
+      @if (!colapsado()) {
+        <div class="flex min-w-0 items-center gap-2.5">
+          <span
+            class="flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-600/20 text-brand-400"
+            aria-hidden="true"
+          >
+            <svg
+              class="size-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"
+              />
+              <path d="M13 5v2" />
+              <path d="M13 17v2" />
+              <path d="M13 11v2" />
+            </svg>
+          </span>
+          <span class="truncate text-xs font-semibold tracking-wider text-bone-dim uppercase">
+            Mesa de ayuda
+          </span>
+        </div>
+      }
 
-    <nav class="flex flex-col gap-1" aria-label="Menú principal">
-      @for (entrada of entradas(); track entrada.ruta) {
-        <a
-          class="rounded-lg px-3 py-2 text-text-muted no-underline transition-colors hover:bg-surface-alt hover:text-text aria-[current=page]:bg-surface-alt aria-[current=page]:font-semibold aria-[current=page]:text-primary"
-          [routerLink]="entrada.ruta"
-          routerLinkActive="is-active"
-          [routerLinkActiveOptions]="{ exact: entrada.exacto ?? false }"
+      <button
+        type="button"
+        class="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line bg-ink-2 text-bone-dim transition-colors hover:bg-ink-3 hover:text-bone focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        (click)="alternarColapso()"
+        [attr.aria-expanded]="!colapsado()"
+        [attr.aria-label]="colapsado() ? 'Expandir menú lateral' : 'Contraer menú lateral'"
+        [attr.title]="colapsado() ? 'Expandir menú' : 'Contraer menú'"
+      >
+        <svg
+          class="size-4 transition-transform duration-200"
+          [class.rotate-180]="colapsado()"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
         >
-          {{ entrada.etiqueta }}
-        </a>
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Navegación principal -->
+    <nav
+      class="flex flex-row gap-1 overflow-x-auto px-2 py-2 md:flex-1 md:flex-col md:overflow-x-visible md:px-2.5 md:py-3"
+      aria-label="Menú principal"
+    >
+      @if (entradasOperacion().length > 0) {
+        @if (!colapsado()) {
+          <p
+            class="mb-1.5 mt-0 hidden px-3 text-[0.68rem] font-semibold tracking-wider text-bone-dim/80 uppercase md:block"
+          >
+            Operación
+          </p>
+        }
+
+        @for (entrada of entradasOperacion(); track entrada.ruta) {
+          <a
+            class="group flex shrink-0 items-center gap-3 rounded-lg border-l-[3px] border-transparent px-3 py-2.5 text-sm text-bone-dim no-underline transition-colors hover:bg-ink-3 hover:text-bone focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:border-brand-400 aria-[current=page]:bg-ink-3 aria-[current=page]:font-medium aria-[current=page]:text-bone"
+            [class.md:justify-center]="colapsado()"
+            [class.md:px-0]="colapsado()"
+            [routerLink]="entrada.ruta"
+            routerLinkActive="is-active"
+            [routerLinkActiveOptions]="{ exact: entrada.exacto ?? false }"
+            [attr.title]="colapsado() ? entrada.etiqueta : null"
+          >
+            @switch (entrada.icono) {
+              @case ('home') {
+                <svg
+                  class="size-5 shrink-0 text-bone-dim transition-colors group-hover:text-bone group-aria-[current=page]:text-brand-400"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+                  <path
+                    d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+                  />
+                </svg>
+              }
+              @case ('tickets') {
+                <svg
+                  class="size-5 shrink-0 text-bone-dim transition-colors group-hover:text-bone group-aria-[current=page]:text-brand-400"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"
+                  />
+                  <path d="M13 5v2" />
+                  <path d="M13 17v2" />
+                  <path d="M13 11v2" />
+                </svg>
+              }
+              @case ('my-tickets') {
+                <svg
+                  class="size-5 shrink-0 text-bone-dim transition-colors group-hover:text-bone group-aria-[current=page]:text-brand-400"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+                  <path
+                    d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"
+                  />
+                  <path d="M12 11h4" />
+                  <path d="M12 16h4" />
+                  <path d="M8 11h.01" />
+                  <path d="M8 16h.01" />
+                </svg>
+              }
+              @case ('dashboard') {
+                <svg
+                  class="size-5 shrink-0 text-bone-dim transition-colors group-hover:text-bone group-aria-[current=page]:text-brand-400"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+                  <path d="M18 17V9" />
+                  <path d="M13 17V5" />
+                  <path d="M8 17v-3" />
+                </svg>
+              }
+            }
+            <span class="truncate" [class.md:sr-only]="colapsado()">{{ entrada.etiqueta }}</span>
+          </a>
+        }
+      }
+
+      @if (entradasAdmin().length > 0) {
+        <div class="my-2 hidden border-t border-line md:block" aria-hidden="true"></div>
+
+        @if (!colapsado()) {
+          <p
+            class="mb-1.5 mt-0 hidden px-3 text-[0.68rem] font-semibold tracking-wider text-bone-dim/80 uppercase md:block"
+          >
+            Administración
+          </p>
+        }
+
+        @for (entrada of entradasAdmin(); track entrada.ruta) {
+          <a
+            class="group flex shrink-0 items-center gap-3 rounded-lg border-l-[3px] border-transparent px-3 py-2.5 text-sm text-bone-dim no-underline transition-colors hover:bg-ink-3 hover:text-bone focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:border-brand-400 aria-[current=page]:bg-ink-3 aria-[current=page]:font-medium aria-[current=page]:text-bone"
+            [class.md:justify-center]="colapsado()"
+            [class.md:px-0]="colapsado()"
+            [routerLink]="entrada.ruta"
+            routerLinkActive="is-active"
+            [routerLinkActiveOptions]="{ exact: entrada.exacto ?? false }"
+            [attr.title]="colapsado() ? entrada.etiqueta : null"
+          >
+            @switch (entrada.icono) {
+              @case ('catalogs') {
+                <svg
+                  class="size-5 shrink-0 text-bone-dim transition-colors group-hover:text-bone group-aria-[current=page]:text-brand-400"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"
+                  />
+                  <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" />
+                  <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" />
+                </svg>
+              }
+              @case ('users') {
+                <svg
+                  class="size-5 shrink-0 text-bone-dim transition-colors group-hover:text-bone group-aria-[current=page]:text-brand-400"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              }
+            }
+            <span class="truncate" [class.md:sr-only]="colapsado()">{{ entrada.etiqueta }}</span>
+          </a>
+        }
       }
     </nav>
+
+    <!-- Perfil de usuario y cierre de sesión al pie de la barra lateral -->
+    @if (auth.user(); as usuario) {
+      <div class="mt-auto border-t border-line bg-ink-2/60 p-3">
+        <div class="flex items-center gap-2.5" [class.md:justify-center]="colapsado()">
+          <span
+            class="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-600/20 text-sm font-bold text-brand-400 ring-1 ring-brand-400/30"
+            [attr.title]="colapsado() ? usuario.fullName : null"
+            aria-hidden="true"
+          >
+            {{ usuario.fullName | initials }}
+          </span>
+
+          <div class="min-w-0 flex-1" [class.md:hidden]="colapsado()">
+            <p class="m-0 truncate text-sm font-semibold text-bone">{{ usuario.fullName }}</p>
+            <div class="mt-1 flex flex-wrap gap-1">
+              @for (rol of auth.roles(); track rol) {
+                <span
+                  class="rounded-full border border-line bg-ink-3 px-2 py-0.5 text-[0.65rem] font-semibold tracking-wide text-bone-dim uppercase"
+                >
+                  {{ etiquetasRol[rol] }}
+                </span>
+              }
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-ink-2 px-3 py-1.5 text-xs font-medium text-bone-dim transition-colors hover:bg-ink-3 hover:text-bone focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          [class.md:px-0]="colapsado()"
+          (click)="logout()"
+          aria-label="Cerrar sesión"
+          [attr.title]="colapsado() ? 'Salir' : null"
+        >
+          <svg
+            class="size-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" x2="9" y1="12" y2="12" />
+          </svg>
+          <span [class.md:sr-only]="colapsado()">Salir</span>
+        </button>
+      </div>
+    }
   </aside>
 }

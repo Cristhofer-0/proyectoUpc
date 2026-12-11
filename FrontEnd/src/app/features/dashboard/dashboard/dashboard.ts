@@ -26,24 +26,25 @@ interface TarjetaKpi {
 /**
  * Colores de los estados del flujo, para el gráfico de barras.
  *
- * Son los mismos tonos que usa `app-status-chip`, expresados en hexadecimal
- * porque el SVG no puede leer clases de Tailwind.
+ * Son los mismos tonos que usa `app-status-chip`, escritos como
+ * `var(--color-…)` porque el SVG los pinta con la propiedad CSS `fill`/`stroke`
+ * (los atributos de presentación no admiten `var()`).
  */
 const COLOR_ESTADO: Record<string, string> = {
-  Nuevo: '#1d4ed8',
-  'En análisis': '#d97706',
-  'En atención': '#e2725b',
-  'En espera de terceros': '#94a3b8',
-  Resuelto: '#16a34a',
-  Cerrado: '#0f172a',
-  Reabierto: '#dc2626',
+  Nuevo: 'var(--color-status-abierto)',
+  'En análisis': 'var(--color-status-en-progreso)',
+  'En atención': 'var(--color-priority-media)',
+  'En espera de terceros': 'var(--color-text-muted)',
+  Resuelto: 'var(--color-status-resuelto)',
+  Cerrado: 'var(--color-text)',
+  Reabierto: 'var(--color-sla-vencido)',
 };
 
 /** Colores de las prioridades, para el gráfico de dona. */
 const COLOR_PRIORIDAD: Record<string, string> = {
-  Alta: '#dc2626',
-  Media: '#d97706',
-  Baja: '#2563eb',
+  Alta: 'var(--color-priority-alta)',
+  Media: 'var(--color-priority-media)',
+  Baja: 'var(--color-priority-baja)',
 };
 
 /**
@@ -58,12 +59,9 @@ const COLOR_PRIORIDAD: Record<string, string> = {
  *
  * ## Técnica de los gráficos
  *
- * Los gráficos se dibujan en **SVG nativo** con componentes propios
- * (`shared/ui/bar-chart`, `shared/ui/donut-chart` y `shared/ui/line-chart`),
- * sin `ng2-charts` ni `chart.js`: esas librerías todavía no están
- * instaladas en el proyecto y no se puede añadir dependencias en este
- * lote. La API de los componentes (una lista de `SerieGrafico`) es la misma
- * que usarían con `ng2-charts`, así que la sustitución sería local.
+ * Los gráficos se renderizan con **ApexCharts** (`ng-apexcharts`) a través de
+ * los componentes reutilizables `shared/ui/bar-chart`, `shared/ui/donut-chart`
+ * y `shared/ui/line-chart`, conservando la entrada común `SerieGrafico[]`.
  */
 @Component({
   selector: 'app-dashboard',

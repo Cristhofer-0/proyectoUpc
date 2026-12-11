@@ -220,8 +220,8 @@ module.exports = tseslint.config(
     settings: {
       tailwindcss: {
         // Fichero CSS donde se declara el tema de Tailwind (`@theme`). Es el
-        // punto de entrada de estilos del proyecto (`src/styles.css`).
-        cssConfigPath: 'src/styles.css',
+        // punto de entrada de estilos del proyecto (`src/styles/styles.css`).
+        cssConfigPath: 'src/styles/styles.css',
         // Atributos donde se buscan clases.
         attributes: ['class', 'className', 'ngClass', '@apply'],
         // Funciones auxiliares que devuelven clases (por ejemplo `cn()`).

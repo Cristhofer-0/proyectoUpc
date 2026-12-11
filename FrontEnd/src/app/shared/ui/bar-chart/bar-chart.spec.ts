@@ -1,9 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { BarChart } from './bar-chart';
+import { BarChart, OpcionesBarraApex } from './bar-chart';
+
+interface BarChartAcceso {
+  opciones(): OpcionesBarraApex;
+}
 
 describe('BarChart', () => {
   let component: BarChart;
   let fixture: ComponentFixture<BarChart>;
+  let acceso: BarChartAcceso;
 
   beforeEach(async () => {
     TestBed.resetTestingModule();
@@ -11,32 +16,42 @@ describe('BarChart', () => {
 
     fixture = TestBed.createComponent(BarChart);
     component = fixture.componentInstance;
+    acceso = component as unknown as BarChartAcceso;
   });
 
   it('should create', () => {
     expect(component).toBeTruthy();
   });
 
-  it('dibuja una barra por cada categoría', () => {
+  it('configura una serie cartesiana de ApexCharts con categorías y colores resueltos', () => {
+    fixture.componentRef.setInput('titulo', 'Tickets por estado');
     fixture.componentRef.setInput('datos', [
-      { etiqueta: 'Nuevo', valor: 4 },
-      { etiqueta: 'Cerrado', valor: 2 },
+      { etiqueta: 'Nuevo', valor: 4, color: 'var(--color-status-abierto)' },
+      { etiqueta: 'Cerrado', valor: 2, color: 'var(--color-text)' },
     ]);
     fixture.detectChanges();
 
-    const barras = (fixture.nativeElement as HTMLElement).querySelectorAll('svg rect');
+    const opciones = acceso.opciones();
 
-    expect(barras.length).toBe(2);
+    expect(opciones.chart.type).toBe('bar');
+    expect(opciones.series).toEqual([{ name: 'Tickets por estado', data: [4, 2] }]);
+    expect(opciones.xaxis.categories).toEqual(['Nuevo', 'Cerrado']);
+    expect(opciones.colors[0]).toMatch(/^#/);
+    expect(opciones.plotOptions.bar?.distributed).toBe(true);
+    expect(opciones.plotOptions.bar?.dataLabels?.position).toBe('top');
+    expect(opciones.dataLabels.offsetY).toBeLessThan(0);
   });
 
-  it('muestra el valor de cada barra junto a ella', () => {
+  it('formatea los valores con el sufijo indicado', () => {
     fixture.componentRef.setInput('datos', [{ etiqueta: 'Nuevo', valor: 7 }]);
     fixture.componentRef.setInput('sufijo', ' tickets');
     fixture.detectChanges();
 
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    const tooltipFormatter = acceso.opciones().tooltip.y as { formatter: (val: number) => string };
 
     expect(texto).toContain('7 tickets');
+    expect(tooltipFormatter.formatter(7)).toBe('7 tickets');
   });
 
   it('expone los datos en una tabla para los lectores de pantalla', () => {
@@ -52,23 +67,32 @@ describe('BarChart', () => {
     expect(filas[0].textContent).toContain('Nuevo');
   });
 
-  it('en orientación horizontal crece en alto según el número de categorías', () => {
+  it('en orientación horizontal activa barras horizontales y ajusta el alto según categorías', () => {
     fixture.componentRef.setInput('datos', [
       { etiqueta: 'A', valor: 1 },
       { etiqueta: 'B', valor: 2 },
       { etiqueta: 'C', valor: 3 },
+      { etiqueta: 'D', valor: 4 },
+      { etiqueta: 'E', valor: 5 },
     ]);
     fixture.componentRef.setInput('orientacion', 'horizontal');
     fixture.detectChanges();
 
-    const alto = (fixture.nativeElement as HTMLElement).querySelector('svg')?.getAttribute('viewBox');
+    const opciones = acceso.opciones();
 
-    expect(alto).toContain('0 0 640 142');
+    expect(opciones.plotOptions.bar?.horizontal).toBe(true);
+    expect(opciones.plotOptions.bar?.dataLabels?.position).toBe('top');
+    expect(opciones.dataLabels.textAnchor).toBe('start');
+    expect(opciones.dataLabels.offsetX).toBeGreaterThan(0);
+    expect(opciones.chart.height).toBe(5 * 46 + 56);
   });
 
-  it('no dibuja nada cuando no hay datos', () => {
+  it('muestra estado vacío cuando no hay datos', () => {
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).querySelectorAll('svg rect').length).toBe(0);
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelectorAll('table tbody tr').length).toBe(0);
+    expect(el.textContent).toContain('Sin datos para mostrar');
   });
 });

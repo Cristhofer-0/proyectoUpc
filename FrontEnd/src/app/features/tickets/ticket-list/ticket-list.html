@@ -15,64 +15,126 @@
 
 <!-- Filtros: estado, prioridad, técnico y rango de fechas. -->
 <section
-  class="mb-6 grid gap-3 rounded-xl border border-border bg-surface p-4 md:grid-cols-2 xl:grid-cols-4"
+  class="mb-6 rounded-xl border border-border bg-surface p-4 shadow-card"
   aria-label="Filtros del listado"
 >
-  <mat-form-field class="w-full">
-    <mat-label>Estado</mat-label>
-    <mat-select [value]="estado()" (valueChange)="onEstado($event)">
-      <mat-option value="">Todos los estados</mat-option>
-      @for (opcion of opcionesEstado(); track opcion) {
-        <mat-option [value]="opcion">{{ opcion }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <svg
+        class="size-4 text-text-muted"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+      </svg>
+      <span class="text-xs font-semibold tracking-wider text-text-muted uppercase">Filtros</span>
 
-  <mat-form-field class="w-full">
-    <mat-label>Prioridad</mat-label>
-    <mat-select [value]="prioridad()" (valueChange)="onPrioridad($event)">
-      <mat-option value="">Todas las prioridades</mat-option>
-      @for (opcion of opcionesPrioridad(); track opcion.id) {
-        <mat-option [value]="opcion.id">{{ opcion.nombre }}</mat-option>
+      @if (filtrosActivos() > 0) {
+        <span
+          class="rounded-full bg-primary-soft px-2 py-0.5 text-[0.7rem] font-semibold text-primary-soft-text"
+        >
+          {{ filtrosActivos() }} {{ filtrosActivos() === 1 ? 'activo' : 'activos' }}
+        </span>
       }
-    </mat-select>
-  </mat-form-field>
+    </div>
 
-  @if (muestraTecnicos()) {
-    <mat-form-field class="w-full">
-      <mat-label>Técnico</mat-label>
-      <mat-select [value]="tecnico()" (valueChange)="onTecnico($event)">
-        <mat-option value="">Todos los técnicos</mat-option>
-        @for (opcion of tecnicos(); track opcion.id) {
-          <mat-option [value]="opcion.id">{{ opcion.nombres }} {{ opcion.apellidos }}</mat-option>
+    @if (hayFiltros()) {
+      <button
+        type="button"
+        class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-2.5 py-1 text-xs font-medium text-text transition-colors hover:bg-surface-sunken"
+        (click)="limpiarFiltros()"
+      >
+        Limpiar filtros
+      </button>
+    }
+  </div>
+
+  <div
+    class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+    [class.xl:grid-cols-5]="muestraTecnicos()"
+    [class.xl:grid-cols-4]="!muestraTecnicos()"
+  >
+    <mat-form-field
+      appearance="outline"
+      subscriptSizing="dynamic"
+      class="siget-filter-field w-full"
+    >
+      <mat-label>Estado</mat-label>
+      <mat-select [value]="estado()" (valueChange)="onEstado($event)">
+        <mat-option value="">Todos los estados</mat-option>
+        @for (opcion of opcionesEstado(); track opcion) {
+          <mat-option [value]="opcion">{{ opcion }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
-  }
 
-  <mat-form-field class="w-full">
-    <mat-label>Creado desde</mat-label>
-    <input
-      matInput
-      [matDatepicker]="selectorDesde"
-      [value]="rango().desde"
-      (dateChange)="onDesde($event.value)"
-    />
-    <mat-datepicker-toggle [for]="selectorDesde" />
-    <mat-datepicker #selectorDesde />
-  </mat-form-field>
+    <mat-form-field
+      appearance="outline"
+      subscriptSizing="dynamic"
+      class="siget-filter-field w-full"
+    >
+      <mat-label>Prioridad</mat-label>
+      <mat-select [value]="prioridad()" (valueChange)="onPrioridad($event)">
+        <mat-option value="">Todas las prioridades</mat-option>
+        @for (opcion of opcionesPrioridad(); track opcion.id) {
+          <mat-option [value]="opcion.id">{{ opcion.nombre }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
 
-  <mat-form-field class="w-full">
-    <mat-label>Creado hasta</mat-label>
-    <input
-      matInput
-      [matDatepicker]="selectorHasta"
-      [value]="rango().hasta"
-      (dateChange)="onHasta($event.value)"
-    />
-    <mat-datepicker-toggle [for]="selectorHasta" />
-    <mat-datepicker #selectorHasta />
-  </mat-form-field>
+    @if (muestraTecnicos()) {
+      <mat-form-field
+        appearance="outline"
+        subscriptSizing="dynamic"
+        class="siget-filter-field w-full"
+      >
+        <mat-label>Técnico</mat-label>
+        <mat-select [value]="tecnico()" (valueChange)="onTecnico($event)">
+          <mat-option value="">Todos los técnicos</mat-option>
+          @for (opcion of tecnicos(); track opcion.id) {
+            <mat-option [value]="opcion.id">{{ opcion.nombres }} {{ opcion.apellidos }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+
+    <mat-form-field
+      appearance="outline"
+      subscriptSizing="dynamic"
+      class="siget-filter-field w-full"
+    >
+      <mat-label>Creado desde</mat-label>
+      <input
+        matInput
+        [matDatepicker]="selectorDesde"
+        [value]="rango().desde"
+        (dateChange)="onDesde($event.value)"
+      />
+      <mat-datepicker-toggle matIconSuffix [for]="selectorDesde" />
+      <mat-datepicker #selectorDesde />
+    </mat-form-field>
+
+    <mat-form-field
+      appearance="outline"
+      subscriptSizing="dynamic"
+      class="siget-filter-field w-full"
+    >
+      <mat-label>Creado hasta</mat-label>
+      <input
+        matInput
+        [matDatepicker]="selectorHasta"
+        [value]="rango().hasta"
+        (dateChange)="onHasta($event.value)"
+      />
+      <mat-datepicker-toggle matIconSuffix [for]="selectorHasta" />
+      <mat-datepicker #selectorHasta />
+    </mat-form-field>
+  </div>
 </section>
 
 @if (cargando()) {
@@ -87,83 +149,118 @@
     (action)="limpiarFiltros()"
   />
 } @else {
-  <div class="overflow-x-auto rounded-xl border border-border bg-surface">
-    <table
-      mat-table
-      matSort
-      [dataSource]="dataSource"
-      [matSortActive]="orden().campo"
-      [matSortDirection]="orden().direccion"
-      (matSortChange)="onOrden($event)"
-      class="w-full text-left"
-    >
-      <ng-container matColumnDef="codigo">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header="codigo">Código</th>
-        <td mat-cell *matCellDef="let ticket">
-          <span class="font-semibold text-text">{{ ticket.codigo }}</span>
-        </td>
-      </ng-container>
+  <div class="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
+    <div class="overflow-x-auto">
+      <table
+        mat-table
+        matSort
+        [dataSource]="dataSource"
+        [matSortActive]="orden().campo"
+        [matSortDirection]="orden().direccion"
+        (matSortChange)="onOrden($event)"
+        class="siget-table w-full text-left"
+      >
+        <ng-container matColumnDef="codigo">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="codigo">Código</th>
+          <td mat-cell *matCellDef="let ticket">
+            <span
+              class="inline-block rounded-md border border-border bg-surface-alt px-2 py-0.5 font-mono text-xs font-semibold whitespace-nowrap text-text"
+            >
+              {{ ticket.codigo }}
+            </span>
+          </td>
+        </ng-container>
 
-      <ng-container matColumnDef="titulo">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header="titulo">Título</th>
-        <td mat-cell *matCellDef="let ticket">
-          <span class="text-text">{{ ticket.titulo }}</span>
-        </td>
-      </ng-container>
+        <ng-container matColumnDef="titulo">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="titulo">Título</th>
+          <td mat-cell *matCellDef="let ticket">
+            <span class="font-medium text-text">{{ ticket.titulo }}</span>
+          </td>
+        </ng-container>
 
-      <ng-container matColumnDef="estado">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header="estado">Estado</th>
-        <td mat-cell *matCellDef="let ticket">
-          <app-status-chip [estado]="ticket.estado" />
-        </td>
-      </ng-container>
+        <ng-container matColumnDef="estado">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="estado">Estado</th>
+          <td mat-cell *matCellDef="let ticket">
+            <app-status-chip [estado]="ticket.estado" />
+          </td>
+        </ng-container>
 
-      <ng-container matColumnDef="prioridad">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header="prioridad">Prioridad</th>
-        <td mat-cell *matCellDef="let ticket">
-          <app-priority-chip [prioridad]="ticket.prioridad.nombre" />
-        </td>
-      </ng-container>
+        <ng-container matColumnDef="prioridad">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="prioridad">Prioridad</th>
+          <td mat-cell *matCellDef="let ticket">
+            <app-priority-chip [prioridad]="ticket.prioridad.nombre" />
+          </td>
+        </ng-container>
 
-      <ng-container matColumnDef="tecnico">
-        <th mat-header-cell *matHeaderCellDef>Técnico</th>
-        <td mat-cell *matCellDef="let ticket">
-          @if (ticket.tecnico; as tecnico) {
-            <span class="text-text">{{ tecnico.nombre }}</span>
-          } @else {
-            <span class="text-text-muted">Sin asignar</span>
-          }
-        </td>
-      </ng-container>
+        <ng-container matColumnDef="tecnico">
+          <th mat-header-cell *matHeaderCellDef>Técnico</th>
+          <td mat-cell *matCellDef="let ticket">
+            @if (ticket.tecnico; as tecnico) {
+              <span class="text-sm text-text">{{ tecnico.nombre }}</span>
+            } @else {
+              <span class="text-sm italic text-text-subtle">Sin asignar</span>
+            }
+          </td>
+        </ng-container>
 
-      <ng-container matColumnDef="sla">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header="slaHoras">SLA</th>
-        <td mat-cell *matCellDef="let ticket">
-          @if (ticket.slaVencido) {
-            <span class="font-semibold text-sla-vencido">Vencido ({{ ticket.slaHoras }} h)</span>
-          } @else {
-            <span class="font-semibold text-sla-cumplido">{{ ticket.slaHoras }} h</span>
-          }
-        </td>
-      </ng-container>
+        <ng-container matColumnDef="sla">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="slaHoras">SLA</th>
+          <td mat-cell *matCellDef="let ticket">
+            @if (ticket.slaVencido) {
+              <span
+                class="inline-flex items-center gap-1.5 rounded-full bg-danger-soft px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-danger-strong tabular-nums"
+              >
+                <span class="size-1.5 rounded-full bg-sla-vencido" aria-hidden="true"></span>
+                Vencido ({{ ticket.slaHoras }} h)
+              </span>
+            } @else {
+              <span
+                class="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-success-strong tabular-nums"
+              >
+                <span class="size-1.5 rounded-full bg-sla-cumplido" aria-hidden="true"></span>
+                {{ ticket.slaHoras }} h
+              </span>
+            }
+          </td>
+        </ng-container>
 
-      <ng-container matColumnDef="creadoEn">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header="creadoEn">Creado</th>
-        <td mat-cell *matCellDef="let ticket">
-          <span class="text-text-muted">{{ ticket.creadoEn | date: 'dd/MM/yyyy' }}</span>
-        </td>
-      </ng-container>
+        <ng-container matColumnDef="creadoEn">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="creadoEn">Creado</th>
+          <td mat-cell *matCellDef="let ticket">
+            <span class="text-sm whitespace-nowrap text-text-muted tabular-nums">
+              {{ ticket.creadoEn | date: 'dd/MM/yyyy' }}
+            </span>
+          </td>
+        </ng-container>
 
-      <ng-container matColumnDef="acciones">
-        <th mat-header-cell *matHeaderCellDef>Acciones</th>
-        <td mat-cell *matCellDef="let ticket">
-          <a class="font-semibold no-underline" [routerLink]="['/tickets', ticket.id]">Ver detalle</a>
-        </td>
-      </ng-container>
+        <ng-container matColumnDef="acciones">
+          <th mat-header-cell *matHeaderCellDef>Acciones</th>
+          <td mat-cell *matCellDef="let ticket">
+            <a
+              class="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-primary no-underline transition-colors hover:border-brand-200 hover:bg-primary-soft hover:text-primary-soft-text"
+              [routerLink]="['/tickets', ticket.id]"
+            >
+              Ver detalle
+              <svg
+                class="size-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </a>
+          </td>
+        </ng-container>
 
-      <tr mat-header-row *matHeaderRowDef="columnas"></tr>
-      <tr mat-row *matRowDef="let ticket; columns: columnas"></tr>
-    </table>
+        <tr mat-header-row *matHeaderRowDef="columnas"></tr>
+        <tr mat-row *matRowDef="let ticket; columns: columnas"></tr>
+      </table>
+    </div>
   </div>
 
   <app-paginator class="mt-4" [pagina]="pagina()" (pageChange)="onPagina($event)" />
