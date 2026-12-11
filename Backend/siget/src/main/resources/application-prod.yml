@@ -1,0 +1,16 @@
+# Perfil de produccion: sin Swagger UI y con logs sobrios.
+spring:
+  config:
+    activate:
+      on-profile: prod
+  jpa:
+    show-sql: false
+
+springdoc:
+  swagger-ui:
+    enabled: false
+
+logging:
+  level:
+    root: INFO
+    com.proyectoupc.siget: INFO

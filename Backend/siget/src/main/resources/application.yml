@@ -1,0 +1,60 @@
+spring:
+  application:
+    name: siget
+
+  datasource:
+    url: ${SIGET_DB_URL:jdbc:postgresql://localhost:5432/siget}
+    username: ${SIGET_DB_USER:siget}
+    password: ${SIGET_DB_PASSWORD:}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+    time-zone: UTC
+
+server:
+  port: 8080
+  error:
+    include-message: never
+    include-stacktrace: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: false
+
+siget:
+  zona-horaria: America/Lima
+  seguridad:
+    jwt:
+      # Sin valor por defecto: la clave se inyecta por entorno (PLAN.md 8.1).
+      secreto: ${SIGET_JWT_SECRET:}
+      expiracion-min: ${SIGET_JWT_EXPIRACION_MIN:60}
+  cors:
+    origen-permitido: ${SIGET_CORS_ORIGIN:http://localhost:4200}
+  tickets:
+    dias-reapertura: 7
+    pausa-sla-habilitada: true
+  admin-inicial:
+    email: ${SIGET_ADMIN_EMAIL:}
+    password: ${SIGET_ADMIN_PASSWORD:}
+
+logging:
+  level:
+    com.proyectoupc.siget: INFO
