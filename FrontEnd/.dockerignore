@@ -1,0 +1,21 @@
+# Contexto de construcción de la imagen de Docker del frontend.
+# Se excluye todo lo que no hace falta (o no se debe) enviar al daemon.
+
+# Dependencias y artefactos: se reinstalan/recompilan dentro de la imagen.
+node_modules
+dist
+.angular
+coverage
+
+# Documentación y configuración de desarrollo.
+.git
+.gitignore
+.gitattributes
+.editorconfig
+.vscode
+*.md
+
+# Este mismo fichero y la configuración de nginx se copian explícitamente
+# mediante `COPY`; no hace falta mandarlos en el contexto.
+Dockerfile
+.dockerignore
