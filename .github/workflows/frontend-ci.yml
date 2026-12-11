@@ -7,8 +7,7 @@
 #   3. Análisis estático (ESLint + SonarQube).
 #
 # Notas de mantenimiento:
-# - El target `lint` de `angular.json` lo añade `ng add @angular-eslint/schematics`.
-#   Si se elimina ese target, el job `lint` fallará con "Cannot find lint target".
+# - El script `lint` ejecuta ESLint directamente con `eslint.config.js`.
 # - El script `test:coverage` debe existir en `package.json`
 #   (`ng test --watch=false --coverage`).
 # - El escaneo de SonarQube necesita los secrets `SONAR_TOKEN` y
@@ -100,8 +99,7 @@ jobs:
         run: npm ci
 
       - name: Ejecutar ESLint
-        # El target `lint` lo crea `ng add @angular-eslint/schematics`.
-        run: npx ng lint
+        run: npm run lint
 
   sonar:
     name: Análisis de calidad (SonarQube)

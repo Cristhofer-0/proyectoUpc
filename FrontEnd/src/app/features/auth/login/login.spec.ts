@@ -63,7 +63,7 @@ describe('Login', () => {
 
     component['submit']();
 
-    httpMock.expectNone(loginUrl);
+    expect(httpMock.match(loginUrl)).toHaveLength(0);
   });
 
   it('envía las credenciales al backend', () => {

@@ -665,7 +665,7 @@ function reabrirTicket(ctx: ContextoMock): RespuestaMock {
 /* ------------------------------------------------------------------------- */
 
 /** `GET /api/categorias` */
-function listarCategorias(ctx: ContextoMock): RespuestaMock {
+function listarCategorias(): RespuestaMock {
   return listarCatalogo(obtenerDb().categorias, 'categorías');
 }
 
@@ -755,7 +755,7 @@ function eliminarCategoria(ctx: ContextoMock): RespuestaMock {
 }
 
 /** `GET /api/prioridades` */
-function listarPrioridades(ctx: ContextoMock): RespuestaMock {
+function listarPrioridades(): RespuestaMock {
   return listarCatalogo(obtenerDb().prioridades, 'prioridades');
 }
 
@@ -865,7 +865,7 @@ function eliminarPrioridad(ctx: ContextoMock): RespuestaMock {
 }
 
 /** `GET /api/estados` */
-function listarEstados(ctx: ContextoMock): RespuestaMock {
+function listarEstados(): RespuestaMock {
   return listarCatalogo(obtenerDb().estados, 'estados');
 }
 
@@ -1028,7 +1028,7 @@ function crearUsuario(ctx: ContextoMock): RespuestaMock {
 
   if (!correo) {
     errores['correo'] = 'El correo es obligatorio.';
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+  } else if (!esCorreoValido(correo)) {
     errores['correo'] = 'El correo no tiene un formato válido.';
   }
 
@@ -1111,7 +1111,7 @@ function actualizarUsuario(ctx: ContextoMock): RespuestaMock {
   const rol = rolId ? buscarRol(base, rolId) : undefined;
   const errores: Record<string, string> = {};
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+  if (!esCorreoValido(correo)) {
     errores['correo'] = 'El correo no tiene un formato válido.';
   }
 
@@ -1182,7 +1182,7 @@ function eliminarUsuario(ctx: ContextoMock): RespuestaMock {
 }
 
 /** `GET /api/roles` — catálogo de roles (auxiliar de la administración de usuarios). */
-function listarRoles(ctx: ContextoMock): RespuestaMock {
+function listarRoles(): RespuestaMock {
   return listarCatalogo(obtenerDb().roles, 'roles');
 }
 
@@ -1271,6 +1271,19 @@ function listarCatalogo<T>(items: T[], nombre: string): RespuestaMock {
 function sinPassword(usuario: UsuarioMock): Usuario {
   const { password, ...resto } = usuario;
   return resto;
+}
+
+function esCorreoValido(correo: string): boolean {
+  const arroba = correo.indexOf('@');
+  const punto = correo.indexOf('.', arroba + 1);
+
+  return (
+    arroba > 0 &&
+    arroba === correo.lastIndexOf('@') &&
+    punto > arroba + 1 &&
+    punto < correo.length - 1 &&
+    !/\s/.test(correo)
+  );
 }
 
 /** Proyección ligera del usuario. */

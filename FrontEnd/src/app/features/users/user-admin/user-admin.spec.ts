@@ -76,7 +76,8 @@ describe('UserAdmin', () => {
   it('pide el directorio de usuarios al backend al iniciar', () => {
     fixture.detectChanges();
 
-    httpMock.expectOne(`${APP_CONFIG.apiUrl}/usuarios`);
+    const req = httpMock.expectOne(`${APP_CONFIG.apiUrl}/usuarios`);
+    expect(req.request.method).toBe('GET');
   });
 
   it('muestra el estado de carga mientras consulta', () => {

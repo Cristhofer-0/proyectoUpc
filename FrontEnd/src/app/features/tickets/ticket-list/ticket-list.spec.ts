@@ -338,7 +338,7 @@ describe('TicketList', () => {
     // Sólo se esperan los catálogos: el directorio de usuarios no se pide.
     httpMock.expectOne((r) => r.url === `${base}/estados`).flush({ data: estadosCatalogo });
     httpMock.expectOne((r) => r.url === `${base}/prioridades`).flush({ data: prioridadesCatalogo });
-    httpMock.expectNone((r) => r.url === `${base}/usuarios`);
+    expect(httpMock.match((r) => r.url === `${base}/usuarios`)).toHaveLength(0);
 
     responderListado();
   });
