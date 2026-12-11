@@ -13,7 +13,7 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from '../../../core/http/api-service';
-import { Bitacora, TipoBitacora } from '../../../shared/models/bitacora';
+import { Bitacora, ImagenBitacora, TipoBitacora } from '../../../shared/models/bitacora';
 
 /**
  * Cuerpo del registro de una intervención en la bitácora.
@@ -27,6 +27,8 @@ export interface BitacoraRegistro {
   comentario: string;
   /** Tipo de la intervención. */
   tipo: TipoBitacora;
+  /** Imagen opcional de evidencia adjunta al avance. */
+  imagen?: ImagenBitacora;
 }
 
 /**

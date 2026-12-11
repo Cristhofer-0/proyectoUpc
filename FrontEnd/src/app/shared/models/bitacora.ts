@@ -30,6 +30,14 @@ export interface AutorBitacora {
   rol?: RolNombre;
 }
 
+/** Imagen de evidencia adjunta a un avance de la bitácora (opcional). */
+export interface ImagenBitacora {
+  /** URL pública o Data URL (en modo simulado) de la imagen de evidencia. */
+  url: string;
+  /** Nombre original del archivo adjunto. */
+  nombre: string;
+}
+
 /**
  * Entrada de la bitácora de un ticket.
  *
@@ -53,4 +61,6 @@ export interface Bitacora {
   tipo: TipoBitacora;
   /** Texto de la intervención. Puede estar vacío en las entradas automáticas. */
   comentario: string;
+  /** Imagen opcional de evidencia adjunta al avance. */
+  imagen?: ImagenBitacora;
 }

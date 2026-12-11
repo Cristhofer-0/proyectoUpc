@@ -1,31 +1,79 @@
 <form
-  class="flex flex-wrap items-end gap-3"
+  class="flex flex-col items-start gap-2.5 md:items-end"
   (submit)="aplicar(); $event.preventDefault()"
   aria-label="Filtro por rango de fechas"
 >
-  <mat-form-field class="w-44" subscriptSizing="dynamic">
-    <mat-label>Desde</mat-label>
-    <input
-      matInput
-      type="date"
-      [value]="desdeLocal()"
-      (input)="onDesde($event)"
-      aria-describedby="rango-error"
-    />
-  </mat-form-field>
+  <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Rangos rápidos">
+    <button
+      type="button"
+      class="cursor-pointer rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-text-muted transition-colors hover:bg-surface-sunken hover:text-text"
+      (click)="aplicarAtajo('hoy')"
+    >
+      Hoy
+    </button>
+    <button
+      type="button"
+      class="cursor-pointer rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-text-muted transition-colors hover:bg-surface-sunken hover:text-text"
+      (click)="aplicarAtajo('7d')"
+    >
+      7 días
+    </button>
+    <button
+      type="button"
+      class="cursor-pointer rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-text-muted transition-colors hover:bg-surface-sunken hover:text-text"
+      (click)="aplicarAtajo('30d')"
+    >
+      30 días
+    </button>
+    <button
+      type="button"
+      class="cursor-pointer rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-text-muted transition-colors hover:bg-surface-sunken hover:text-text"
+      (click)="aplicarAtajo('mes')"
+    >
+      Mes actual
+    </button>
+    <button
+      type="button"
+      class="cursor-pointer rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-text-muted transition-colors hover:bg-surface-sunken hover:text-text"
+      (click)="aplicarAtajo('todo')"
+    >
+      Todo
+    </button>
+  </div>
 
-  <mat-form-field class="w-44" subscriptSizing="dynamic">
-    <mat-label>Hasta</mat-label>
-    <input
-      matInput
-      type="date"
-      [value]="hastaLocal()"
-      (input)="onHasta($event)"
-      aria-describedby="rango-error"
-    />
-  </mat-form-field>
+  <div class="flex flex-wrap items-end gap-2.5">
+    <mat-form-field
+      appearance="outline"
+      subscriptSizing="dynamic"
+      class="siget-filter-field w-40"
+    >
+      <mat-label>Desde</mat-label>
+      <input
+        matInput
+        type="date"
+        [value]="desdeLocal()"
+        (input)="onDesde($event)"
+        aria-describedby="rango-error"
+      />
+    </mat-form-field>
 
-  <app-button label="Aplicar" type="submit" [disabled]="!valido()" />
+    <mat-form-field
+      appearance="outline"
+      subscriptSizing="dynamic"
+      class="siget-filter-field w-40"
+    >
+      <mat-label>Hasta</mat-label>
+      <input
+        matInput
+        type="date"
+        [value]="hastaLocal()"
+        (input)="onHasta($event)"
+        aria-describedby="rango-error"
+      />
+    </mat-form-field>
+
+    <app-button label="Aplicar" type="submit" [disabled]="!valido()" />
+  </div>
 
   @if (error(); as mensaje) {
     <p id="rango-error" class="m-0 w-full text-[0.85rem] text-sla-vencido" role="alert">

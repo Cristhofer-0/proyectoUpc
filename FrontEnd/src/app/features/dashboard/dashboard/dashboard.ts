@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { ApiHttpError } from '../../../core/http/api-error';
 import { Indicadores } from '../../../shared/models/indicadores';
 import { BarChart } from '../../../shared/ui/bar-chart/bar-chart';
@@ -79,6 +80,7 @@ const COLOR_PRIORIDAD: Record<string, string> = {
 })
 export class Dashboard implements OnInit {
   private readonly reportes = inject(ReportService);
+  private readonly router = inject(Router);
 
   /** Rango de fechas vigente; viaja en todas las peticiones del tablero. */
   protected readonly rango = signal<RangoFechas>({});
@@ -188,6 +190,11 @@ export class Dashboard implements OnInit {
     this.rango.set(rango);
     this.cargarIndicadores();
     this.cargarEvolucion();
+  }
+
+  /** Navega al listado de tickets filtrado por el estado seleccionado en el gráfico. */
+  protected irATicketsPorEstado(estado: string): void {
+    this.router.navigate(['/tickets'], { queryParams: { estado } });
   }
 
   /** Consulta los indicadores del período vigente. */

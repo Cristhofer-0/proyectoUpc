@@ -17,7 +17,7 @@
  * el diálogo termina con éxito, el estado en pantalla **no cambia** (CP-015).
  */
 
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   MAT_DIALOG_DATA,
@@ -58,6 +58,17 @@ export interface DatosCambioEstado {
   estados?: Estado[];
 }
 
+/** Estados del ciclo de vida del ticket, mostrados con reglas visibles (PM-04). */
+const ESTADOS_FLUJO: readonly EstadoTicket[] = [
+  'Nuevo',
+  'En análisis',
+  'En atención',
+  'En espera de terceros',
+  'Resuelto',
+  'Cerrado',
+  'Reabierto',
+];
+
 @Component({
   selector: 'app-ticket-status',
   imports: [
@@ -96,18 +107,42 @@ export class TicketStatus {
    */
   protected readonly error = signal<string | null>(null);
 
-  /** Comentario opcional que se anexa a la bitácora. */
+  /** Todos los estados del flujo (los no permitidos se muestran deshabilitados). */
+  protected readonly todosLosEstados = ESTADOS_FLUJO;
+
+  /** Comentario escrito por el usuario (reactivo para validación y contador). */
+  protected readonly comentarioTexto = signal('');
+
+  /** Comentario opcional (obligatorio en "En espera de terceros" y "Resuelto"). */
   protected readonly form = inject(FormBuilder).nonNullable.group({
     comentario: ['', [Validators.maxLength(500)]],
   });
 
-  /** `true` si el usuario ya eligió un estado destino. */
-  protected readonly puedeConfirmar = signal(false);
+  /** `true` cuando el estado destino exige explicar el motivo o solución. */
+  protected readonly requiereComentario = computed(
+    () => this.destino() === 'En espera de terceros' || this.destino() === 'Resuelto',
+  );
+
+  /** `true` si el usuario eligió un estado permitido y cumplió el comentario requerido. */
+  protected readonly puedeConfirmar = computed(
+    () =>
+      Boolean(this.destino()) &&
+      (!this.requiereComentario() || this.comentarioTexto().trim().length > 0),
+  );
+
+  /** Indica si el estado está permitido desde el estado actual. */
+  protected esPermitido(estado: EstadoTicket): boolean {
+    return this.datos.transicionesPermitidas.includes(estado);
+  }
 
   /** Registra el estado destino elegido. */
   protected onDestino(valor: string): void {
     this.destino.set((valor || '') as EstadoTicket | '');
-    this.puedeConfirmar.set(Boolean(valor));
+  }
+
+  /** Actualiza el texto reactivo del comentario. */
+  protected onComentarioInput(event: Event): void {
+    this.comentarioTexto.set((event.target as HTMLTextAreaElement).value);
   }
 
   /**
@@ -119,7 +154,7 @@ export class TicketStatus {
   protected confirmar(): void {
     const destino = this.destino();
 
-    if (!destino) {
+    if (!destino || !this.puedeConfirmar()) {
       return;
     }
 

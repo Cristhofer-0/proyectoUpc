@@ -1,10 +1,9 @@
 <!--
   Diálogo de cambio de estado (E2-T5 — HU-006).
 
-  Sólo se ofrecen los estados destino que el servidor declara permitidos
-  (`transicionesPermitidas`), de modo que la interfaz no puede proponer una
-  transición inválida. Si el servidor la rechaza con un 409, el mensaje de la
-  regla incumplida se muestra aquí y el diálogo sigue abierto.
+  Muestra todos los estados del ciclo de vida con las transiciones no
+  permitidas deshabilitadas (reglas visibles, PM-04). Exige comentario para
+  "En espera de terceros" y "Resuelto", y advierte al pasar a "Cerrado".
 -->
 <h2 mat-dialog-title>
   Cambiar el estado{{ datos.codigo ? ' de ' + datos.codigo : '' }}
@@ -21,31 +20,61 @@
       No hay transiciones disponibles desde el estado actual.
     </p>
   } @else {
-    <form [formGroup]="form" (ngSubmit)="confirmar()">
-      <mat-form-field class="w-full">
+    <form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="confirmar()">
+      <mat-form-field
+        appearance="outline"
+        subscriptSizing="dynamic"
+        class="siget-filter-field w-full"
+      >
         <mat-label>Nuevo estado</mat-label>
         <mat-select [value]="destino()" (valueChange)="onDestino($event)">
-          @for (opcion of datos.transicionesPermitidas; track opcion) {
-            <mat-option [value]="opcion">{{ opcion }}</mat-option>
+          @for (opcion of todosLosEstados; track opcion) {
+            <mat-option [value]="opcion" [disabled]="!esPermitido(opcion)">
+              {{ opcion }}{{ !esPermitido(opcion) ? ' (No permitido)' : '' }}
+            </mat-option>
           }
         </mat-select>
       </mat-form-field>
 
-      <mat-form-field class="w-full">
-        <mat-label>Comentario (opcional)</mat-label>
-        <textarea
-          matInput
-          formControlName="comentario"
-          rows="3"
-          placeholder="Registra el avance en la bitácora del ticket"
-        ></textarea>
-      </mat-form-field>
+      @if (destino() === 'Cerrado') {
+        <p
+          class="m-0 rounded-lg border-l-4 border-warning bg-warning-soft px-3.5 py-2.5 text-xs font-medium text-warning-strong"
+          role="note"
+        >
+          Al cerrar el ticket, solo el solicitante podrá reabrirlo.
+        </p>
+      }
+
+      <div>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>
+            Comentario {{ requiereComentario() ? '(obligatorio)' : '(opcional)' }}
+          </mat-label>
+          <textarea
+            matInput
+            formControlName="comentario"
+            rows="3"
+            maxlength="500"
+            (input)="onComentarioInput($event)"
+            [placeholder]="
+              destino() === 'Resuelto'
+                ? 'Resume la solución aplicada al ticket'
+                : destino() === 'En espera de terceros'
+                  ? 'Indica qué se espera y de quién'
+                  : 'Registra el avance en la bitácora del ticket'
+            "
+          ></textarea>
+        </mat-form-field>
+        <p class="mt-1 mb-0 text-right text-xs text-text-subtle tabular-nums">
+          {{ comentarioTexto().length }} / 500
+        </p>
+      </div>
     </form>
   }
 
   @if (error(); as mensaje) {
     <p
-      class="m-0 rounded-lg border border-sla-vencido/30 bg-sla-vencido/5 px-4 py-3 text-sm text-sla-vencido"
+      class="mt-3 mb-0 rounded-lg border border-sla-vencido/30 bg-sla-vencido/5 px-4 py-3 text-sm text-sla-vencido"
       role="alert"
     >
       {{ mensaje }}
@@ -53,7 +82,7 @@
   }
 </mat-dialog-content>
 
-<mat-dialog-actions align="end">
+<mat-dialog-actions align="end" class="gap-2">
   <app-button label="Cancelar" variant="secondary" (pressed)="cancelar()" />
   <app-button
     label="Aplicar cambio"

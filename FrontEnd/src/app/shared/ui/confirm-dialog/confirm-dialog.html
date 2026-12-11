@@ -1,0 +1,25 @@
+<h2 mat-dialog-title>{{ datos.titulo }}</h2>
+
+<mat-dialog-content>
+  <p class="m-0 text-sm text-text-muted">{{ datos.mensaje }}</p>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="gap-2">
+  <app-button
+    [label]="datos.cancelarTexto ?? 'Cancelar'"
+    variant="secondary"
+    (pressed)="cancelar()"
+  />
+
+  @if (datos.destructivo) {
+    <button
+      type="button"
+      class="cursor-pointer rounded-lg bg-danger px-4 py-2 text-sm font-semibold text-on-primary transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      (click)="confirmar()"
+    >
+      {{ datos.confirmarTexto ?? 'Confirmar' }}
+    </button>
+  } @else {
+    <app-button [label]="datos.confirmarTexto ?? 'Confirmar'" (pressed)="confirmar()" />
+  }
+</mat-dialog-actions>

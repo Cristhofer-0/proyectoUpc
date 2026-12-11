@@ -13,7 +13,7 @@
  * de datos desde cero.
  */
 
-import { Bitacora, TipoBitacora } from '../../shared/models/bitacora';
+import { Bitacora, ImagenBitacora, TipoBitacora } from '../../shared/models/bitacora';
 import { Categoria, Estado, Prioridad } from '../../shared/models/catalogo';
 import { Ticket } from '../../shared/models/ticket';
 import { Rol, Usuario, UsuarioResumen } from '../../shared/models/usuario';
@@ -177,6 +177,7 @@ export function registrarBitacora(
   tipo: TipoBitacora,
   comentario: string,
   fechaHora: string = new Date().toISOString(),
+  imagen?: ImagenBitacora,
 ): Bitacora {
   const entrada: Bitacora = {
     id: siguienteIdBitacora(base),
@@ -184,6 +185,7 @@ export function registrarBitacora(
     fechaHora,
     tipo,
     comentario,
+    ...(imagen ? { imagen } : {}),
   };
 
   ticket.bitacora = [...(ticket.bitacora ?? []), entrada];

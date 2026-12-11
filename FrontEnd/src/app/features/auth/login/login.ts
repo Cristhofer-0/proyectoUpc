@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth-service';
 import { ApiHttpError } from '../../../core/http/api-error';
 import { Button } from '../../../shared/ui/button/button';
@@ -16,6 +16,7 @@ export class Login implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -28,7 +29,7 @@ export class Login implements OnInit {
 
   ngOnInit(): void {
     if (this.auth.isAuthenticated()) {
-      this.router.navigate(['/']);
+      this.navegarPostLogin();
     }
   }
 
@@ -46,7 +47,7 @@ export class Login implements OnInit {
     this.error.set(null);
 
     this.auth.login(this.form.getRawValue()).subscribe({
-      next: () => this.router.navigate(['/']),
+      next: () => this.navegarPostLogin(),
       error: (err: ApiHttpError) => {
         this.submitting.set(false);
         this.error.set(this.describeError(err));
@@ -70,5 +71,28 @@ export class Login implements OnInit {
       return 'La respuesta del servidor no es válida. Revisa que el backend correcto esté ejecutándose.';
     }
     return 'No pudimos iniciar sesión. Inténtalo de nuevo.';
+  }
+
+  private navegarPostLogin(): void {
+    const destino = this.destinoPostLogin();
+    if (destino === '/') {
+      this.router.navigate(['/']);
+    } else {
+      this.router.navigateByUrl(destino);
+    }
+  }
+
+  /**
+   * Resuelve el destino tras iniciar sesión: respeta `returnUrl` solo si es
+   * una ruta interna relativa y segura (evita open-redirect).
+   */
+  private destinoPostLogin(): string {
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+
+    if (returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//') && !returnUrl.startsWith('/login')) {
+      return returnUrl;
+    }
+
+    return '/';
   }
 }

@@ -3,10 +3,12 @@ import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@ang
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
+import { AuthService } from '../../../core/auth/auth-service';
 import { ApiHttpError } from '../../../core/http/api-error';
 import { ETIQUETA_ROL } from '../../../layout/menu';
 import { RolNombre, Usuario } from '../../../shared/models/usuario';
 import { Button } from '../../../shared/ui/button/button';
+import { ConfirmDialog, ConfirmDialogData } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { ErrorState } from '../../../shared/ui/error-state/error-state';
 import { LoadingState } from '../../../shared/ui/loading-state/loading-state';
@@ -43,6 +45,7 @@ import { UsuarioDialog, UsuarioDialogData } from './usuario-dialog';
 })
 export class UserAdmin implements OnInit {
   private readonly usuarios = inject(UserService);
+  private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
@@ -121,8 +124,50 @@ export class UserAdmin implements OnInit {
       });
   }
 
-  /** Activa o desactiva un usuario. */
+  /** Indica si la fila corresponde al usuario autenticado actualmente. */
+  protected esUsuarioActual(usuario: Usuario): boolean {
+    const actual = this.auth.user();
+    if (!actual) {
+      return false;
+    }
+
+    return (
+      usuario.id === actual.id ||
+      usuario.correo.toLowerCase() === actual.email.toLowerCase()
+    );
+  }
+
+  /** Activa o desactiva un usuario (con confirmación al desactivar). */
   protected alternarActivo(usuario: Usuario): void {
+    if (usuario.activo && this.esUsuarioActual(usuario)) {
+      return;
+    }
+
+    if (usuario.activo) {
+      this.dialog
+        .open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
+          data: {
+            titulo: 'Desactivar usuario',
+            mensaje: `¿Desactivar a ${usuario.nombres} ${usuario.apellidos}? El usuario no podrá iniciar sesión, pero su historial se conserva.`,
+            confirmarTexto: 'Desactivar',
+            destructivo: true,
+          },
+          width: '28rem',
+          maxWidth: '95vw',
+        })
+        .afterClosed()
+        .subscribe((confirmado) => {
+          if (confirmado) {
+            this.ejecutarAlternarActivo(usuario);
+          }
+        });
+      return;
+    }
+
+    this.ejecutarAlternarActivo(usuario);
+  }
+
+  private ejecutarAlternarActivo(usuario: Usuario): void {
     this.usuarios.actualizarUsuario(usuario.id, { activo: !usuario.activo }).subscribe({
       next: () => {
         this.cargar();

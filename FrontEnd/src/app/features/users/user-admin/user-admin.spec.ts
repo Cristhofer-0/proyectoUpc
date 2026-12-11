@@ -118,9 +118,14 @@ describe('UserAdmin', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('No se pudo cargar');
   });
 
-  it('desactiva un usuario sin borrarlo del directorio', () => {
+  it('desactiva un usuario sin borrarlo del directorio tras confirmar', () => {
     fixture.detectChanges();
     responderUsuarios();
+
+    const dialog = fixture.debugElement.injector.get(MatDialog);
+    vi.spyOn(dialog, 'open').mockReturnValue({
+      afterClosed: () => of(true),
+    } as ReturnType<MatDialog['open']>);
 
     const botones = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
@@ -140,6 +145,25 @@ describe('UserAdmin', () => {
     fixture.detectChanges();
 
     expect(acceso.usuariosListado()).toHaveLength(2);
+  });
+
+  it('no desactiva el usuario si se cancela la confirmación', () => {
+    fixture.detectChanges();
+    responderUsuarios();
+
+    const dialog = fixture.debugElement.injector.get(MatDialog);
+    vi.spyOn(dialog, 'open').mockReturnValue({
+      afterClosed: () => of(false),
+    } as ReturnType<MatDialog['open']>);
+
+    const botones = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ) as HTMLButtonElement[];
+    const desactivar = botones.find((boton) => boton.textContent?.includes('Desactivar'));
+
+    desactivar?.click();
+
+    httpMock.expectNone(`${APP_CONFIG.apiUrl}/usuarios/usr-1`);
   });
 
   it('vuelve a pedir el directorio al servidor tras guardar en el diálogo', () => {

@@ -43,6 +43,7 @@
           titulo="Tickets por estado"
           [datos]="seriePorEstado()"
           sufijo=" tickets"
+          (seleccionado)="irATicketsPorEstado($event)"
         />
       </div>
 

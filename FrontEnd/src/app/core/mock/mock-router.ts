@@ -15,7 +15,7 @@
  */
 
 import { HttpParams, HttpRequest } from '@angular/common/http';
-import { TipoBitacora } from '../../shared/models/bitacora';
+import { ImagenBitacora, TipoBitacora } from '../../shared/models/bitacora';
 import { Categoria, Estado, Prioridad } from '../../shared/models/catalogo';
 import { Ticket, TicketResumen } from '../../shared/models/ticket';
 import { Usuario, UsuarioResumen } from '../../shared/models/usuario';
@@ -606,7 +606,25 @@ function agregarBitacora(ctx: ContextoMock): RespuestaMock {
     });
   }
 
-  const entrada = registrarBitacora(base, ticket, resumen(usuario), 'COMENTARIO', comentario);
+  const imagenCruda = ctx.cuerpo['imagen'] as Partial<ImagenBitacora> | undefined;
+  const imagen: ImagenBitacora | undefined =
+    imagenCruda &&
+    typeof imagenCruda.url === 'string' &&
+    imagenCruda.url.trim() &&
+    typeof imagenCruda.nombre === 'string' &&
+    imagenCruda.nombre.trim()
+      ? { url: imagenCruda.url.trim(), nombre: imagenCruda.nombre.trim() }
+      : undefined;
+
+  const entrada = registrarBitacora(
+    base,
+    ticket,
+    resumen(usuario),
+    'COMENTARIO',
+    comentario,
+    undefined,
+    imagen,
+  );
 
   return {
     status: 201,

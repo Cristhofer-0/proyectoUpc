@@ -64,7 +64,7 @@ import { MatFormField, MatLabel, MatSuffix } from '@angular/material/form-field'
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSort, MatSortHeader } from '@angular/material/sort';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiHttpError } from '../../../core/http/api-error';
 import { Paginator, PaginacionRequest } from '../../../shared/paginator/paginator';
 import { Estado, Prioridad } from '../../../shared/models/catalogo';
@@ -149,6 +149,8 @@ export class TicketList implements OnInit {
   private readonly ticketService = inject(TicketService);
   private readonly catalogosService = inject(CatalogosService);
   private readonly directorioService = inject(DirectorioService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   /**
    * Ámbito de la vista.
@@ -317,6 +319,7 @@ export class TicketList implements OnInit {
   protected readonly hayFiltros = computed(() => this.filtrosActivos() > 0);
 
   ngOnInit(): void {
+    this.hidratarDesdeUrl();
     this.cargarCatalogos();
 
     // El directorio de usuarios está restringido a los roles que atienden
@@ -380,6 +383,7 @@ export class TicketList implements OnInit {
   protected onPagina(evento: PaginacionRequest): void {
     this.paginaActual.set(evento.page);
     this.tamano.set(evento.size);
+    this.sincronizarUrl();
     this.cargar();
   }
 
@@ -396,7 +400,83 @@ export class TicketList implements OnInit {
   /** Vuelve a consultar la lista con los criterios actuales. */
   protected recargar(): void {
     this.paginaActual.set(0);
+    this.sincronizarUrl();
     this.cargar();
+  }
+
+  /** Lee filtros, orden y página iniciales desde los query params de la URL. */
+  private hidratarDesdeUrl(): void {
+    const params = this.route.snapshot.queryParamMap;
+    const estado = params.get('estado');
+    const prioridad = params.get('prioridad');
+    const tecnicoId = params.get('tecnicoId');
+    const desde = this.parsearFechaLocal(params.get('desde'));
+    const hasta = this.parsearFechaLocal(params.get('hasta'));
+    const page = Number(params.get('page'));
+    const size = Number(params.get('size'));
+    const sort = params.get('sort');
+
+    if (estado) {
+      this.estado.set(estado as EstadoTicket);
+    }
+    if (prioridad) {
+      this.prioridad.set(prioridad);
+    }
+    if (tecnicoId && this.muestraTecnicos()) {
+      this.tecnico.set(tecnicoId);
+    }
+    if (desde || hasta) {
+      this.rango.set({ desde, hasta });
+    }
+    if (Number.isInteger(page) && page >= 0) {
+      this.paginaActual.set(page);
+    }
+    if (Number.isInteger(size) && size > 0) {
+      this.tamano.set(size);
+    }
+    if (sort && sort.includes(',')) {
+      const [campo, direccion] = sort.split(',');
+      if (campo && (direccion === 'asc' || direccion === 'desc')) {
+        this.orden.set({ campo, direccion });
+      }
+    }
+  }
+
+  /** Refleja los filtros, el orden y la página activos en la URL sin apilar historial. */
+  private sincronizarUrl(): void {
+    const { desde, hasta } = this.rango();
+    const { campo, direccion } = this.orden();
+    const sort = campo === 'creadoEn' && direccion === 'desc' ? null : `${campo},${direccion}`;
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        estado: this.estado() || null,
+        prioridad: this.prioridad() || null,
+        tecnicoId: this.muestraTecnicos() ? this.tecnico() || null : null,
+        desde: desde ? aIsoFecha(desde) : null,
+        hasta: hasta ? aIsoFecha(hasta) : null,
+        page: this.paginaActual() > 0 ? this.paginaActual() : null,
+        size: this.tamano() !== 10 ? this.tamano() : null,
+        sort,
+      },
+      replaceUrl: true,
+    });
+  }
+
+  /** Convierte `YYYY-MM-DD` en un `Date` local (o `null` si no es válido). */
+  private parsearFechaLocal(valor: string | null): Date | null {
+    if (!valor) {
+      return null;
+    }
+
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
+    if (!match) {
+      return null;
+    }
+
+    const fecha = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    return Number.isNaN(fecha.getTime()) ? null : fecha;
   }
 
   /* --------------------------------------------------------------------- */

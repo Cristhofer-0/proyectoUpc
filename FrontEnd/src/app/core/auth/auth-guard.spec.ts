@@ -36,4 +36,13 @@ describe('authGuard', () => {
     expect(result).toBeInstanceOf(UrlTree);
     expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/login');
   });
+
+  it('conserva la ruta original en returnUrl al redirigir a /login', () => {
+    const result = executeGuard({} as never, { url: '/tickets/tkt-1' } as never);
+
+    expect(result).toBeInstanceOf(UrlTree);
+    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe(
+      '/login?returnUrl=%2Ftickets%2Ftkt-1',
+    );
+  });
 });

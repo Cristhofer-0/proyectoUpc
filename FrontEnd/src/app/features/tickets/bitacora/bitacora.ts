@@ -3,7 +3,7 @@
  *
  * Es la **línea de tiempo auditable** del ticket: cada intervención
  * (asignación, cambio de estado, comentario o reapertura) con su autor, su
- * fecha y su hora.
+ * fecha, su hora y, de forma opcional, una imagen de evidencia del avance.
  *
  * ## CP-017 — orden cronológico
  *
@@ -16,11 +16,6 @@
  *
  * Al registrar un comentario, la nueva entrada se **añade** al historial (no
  * se sustituye) y la lista se vuelve a ordenar.
- *
- * ## Estados
- *
- * La bitácora tiene sus **tres estados**: carga, vacío (ticket sin
- * intervenciones) y error (con la opción de reintentar).
  */
 
 import { DatePipe } from '@angular/common';
@@ -30,7 +25,11 @@ import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ApiHttpError } from '../../../core/http/api-error';
-import { Bitacora as EntradaBitacora, TipoBitacora } from '../../../shared/models/bitacora';
+import {
+  Bitacora as EntradaBitacora,
+  ImagenBitacora,
+  TipoBitacora,
+} from '../../../shared/models/bitacora';
 import { Button } from '../../../shared/ui/button/button';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { ErrorState } from '../../../shared/ui/error-state/error-state';
@@ -44,6 +43,17 @@ const ETIQUETAS_TIPO: Record<TipoBitacora, string> = {
   COMENTARIO: 'Comentario',
   REAPERTURA: 'Reapertura',
 };
+
+/** Tamaño máximo permitido para la imagen de evidencia (5 MB). */
+const MAX_TAMANO_IMAGEN = 5 * 1024 * 1024;
+
+/** Formatos de imagen aceptados. */
+const TIPOS_IMAGEN_PERMITIDOS = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+
+/** Imagen seleccionada en el formulario antes de enviarla. */
+interface ImagenAdjunta extends ImagenBitacora {
+  tamano: number;
+}
 
 @Component({
   selector: 'app-bitacora',
@@ -97,6 +107,21 @@ export class Bitacora {
   /** Mensaje del error al registrar el comentario. */
   protected readonly errorRegistro = signal<string | null>(null);
 
+  /** Texto actual del comentario para el contador de caracteres. */
+  protected readonly comentarioTexto = signal('');
+
+  /** Imagen opcional seleccionada para acompañar el avance. */
+  protected readonly imagenAdjunta = signal<ImagenAdjunta | null>(null);
+
+  /** Error de validación del archivo de imagen (tipo o tamaño). */
+  protected readonly errorImagen = signal<string | null>(null);
+
+  /** `true` mientras el usuario arrastra un archivo sobre la zona de carga. */
+  protected readonly arrastrando = signal(false);
+
+  /** Imagen abierta en el visor ampliado (lightbox), o `null`. */
+  protected readonly imagenAmpliada = signal<ImagenBitacora | null>(null);
+
   /**
    * Entradas en **orden cronológico** (CP-017).
    *
@@ -109,16 +134,13 @@ export class Bitacora {
 
   /** Formulario para registrar un avance o comentario. */
   protected readonly form = this.fb.nonNullable.group({
-    comentario: ['', [Validators.required, Validators.minLength(3)]],
+    comentario: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(1000)]],
   });
 
   constructor() {
-    // La bitácora se carga en cuanto el componente conoce el ticket: el
-    // identificador llega como *input* desde el detalle. El contador de
-    // refresco vuelve a disparar la consulta cuando el detalle lo incrementa.
     effect(() => {
       const ticketId = this.ticketId();
-      const refresco = this.refresco();
+      const _refresco = this.refresco();
 
       if (ticketId) {
         this.cargar(ticketId);
@@ -131,8 +153,94 @@ export class Bitacora {
     return ETIQUETAS_TIPO[tipo] ?? tipo;
   }
 
+  /** Actualiza el contador de caracteres del comentario. */
+  protected onComentarioInput(event: Event): void {
+    this.comentarioTexto.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  /** Procesa la imagen elegida desde el selector de archivos. */
+  protected onImagenSeleccionada(event: Event): void {
+    const inputEl = event.target as HTMLInputElement;
+    const archivo = inputEl.files?.[0];
+    this.procesarArchivo(archivo);
+    inputEl.value = '';
+  }
+
+  /** Resalta la zona de carga al arrastrar un archivo encima. */
+  protected onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.arrastrando.set(true);
+  }
+
+  /** Quita el resaltado al salir de la zona de carga. */
+  protected onDragLeave(): void {
+    this.arrastrando.set(false);
+  }
+
+  /** Procesa la imagen soltada sobre la zona de carga. */
+  protected onDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.arrastrando.set(false);
+    this.procesarArchivo(event.dataTransfer?.files?.[0]);
+  }
+
+  /** Valida tipo y tamaño de la imagen y genera su vista previa. */
+  protected procesarArchivo(archivo: File | undefined): void {
+    if (!archivo) {
+      return;
+    }
+
+    if (!TIPOS_IMAGEN_PERMITIDOS.has(archivo.type)) {
+      this.errorImagen.set('Solo se permiten imágenes PNG, JPG, WEBP o GIF.');
+      return;
+    }
+
+    if (archivo.size > MAX_TAMANO_IMAGEN) {
+      this.errorImagen.set('La imagen no debe superar los 5 MB.');
+      return;
+    }
+
+    this.errorImagen.set(null);
+
+    const lector = new FileReader();
+    lector.onload = () => {
+      if (typeof lector.result === 'string') {
+        this.imagenAdjunta.set({
+          url: lector.result,
+          nombre: archivo.name,
+          tamano: archivo.size,
+        });
+      }
+    };
+    lector.readAsDataURL(archivo);
+  }
+
+  /** Quita la imagen adjunta antes de enviar el avance. */
+  protected quitarImagen(): void {
+    this.imagenAdjunta.set(null);
+    this.errorImagen.set(null);
+  }
+
+  /** Formatea el peso del archivo en KB o MB. */
+  protected formatearTamano(bytes: number): string {
+    if (bytes >= 1024 * 1024) {
+      return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+    }
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+
+  /** Abre la imagen en el visor ampliado. */
+  protected abrirImagen(imagen: ImagenBitacora): void {
+    this.imagenAmpliada.set(imagen);
+  }
+
+  /** Cierra el visor ampliado. */
+  protected cerrarImagen(): void {
+    this.imagenAmpliada.set(null);
+  }
+
   /**
-   * Registra un comentario en la bitácora (HU-007).
+   * Registra un comentario (y su imagen opcional) en la bitácora (HU-007).
    *
    * La entrada nueva se **añade** al historial: las anteriores no se tocan
    * (PM-05).
@@ -148,11 +256,20 @@ export class Bitacora {
     this.registrando.set(true);
     this.errorRegistro.set(null);
 
-    this.bitacoraService.registrar(this.ticketId(), { comentario, tipo: 'COMENTARIO' }).subscribe({
+    const adjunta = this.imagenAdjunta();
+    const payload = {
+      comentario,
+      tipo: 'COMENTARIO' as const,
+      ...(adjunta ? { imagen: { url: adjunta.url, nombre: adjunta.nombre } } : {}),
+    };
+
+    this.bitacoraService.registrar(this.ticketId(), payload).subscribe({
       next: (entrada) => {
         this.registrando.set(false);
         this.entradas.update((entradas) => [...entradas, entrada]);
         this.form.reset();
+        this.comentarioTexto.set('');
+        this.quitarImagen();
         this.snackBar.open('Comentario registrado en la bitácora.', 'Cerrar', { duration: 4000 });
         this.registrado.emit(entrada);
       },

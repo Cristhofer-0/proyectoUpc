@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import {
   ApexAxisChartSeries,
   ApexChart,
@@ -71,6 +71,9 @@ export class BarChart {
   /** Número de decimales con los que se muestra el valor. */
   readonly decimales = input(0);
 
+  /** Emite la etiqueta de la barra pulsada (para drill-down). */
+  readonly seleccionado = output<string>();
+
   /** Indica si el entorno soporta medición SVG para renderizar ApexCharts. */
   protected readonly soportaGrafico = soportaApexCharts();
 
@@ -107,6 +110,15 @@ export class BarChart {
         fontFamily: FUENTE_GRAFICOS,
         toolbar: { show: false },
         animations: { enabled: true, speed: 400 },
+        events: {
+          dataPointSelection: (_event, _chartContext, config) => {
+            const indice = config?.dataPointIndex;
+            const etiqueta = typeof indice === 'number' ? datos[indice]?.etiqueta : undefined;
+            if (etiqueta) {
+              this.seleccionado.emit(etiqueta);
+            }
+          },
+        },
       },
       plotOptions: {
         bar: {

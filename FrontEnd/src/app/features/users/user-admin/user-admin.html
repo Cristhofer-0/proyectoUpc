@@ -102,6 +102,12 @@
               <app-button
                 [label]="fila.activo ? 'Desactivar' : 'Activar'"
                 variant="secondary"
+                [disabled]="fila.activo && esUsuarioActual(fila)"
+                [attr.title]="
+                  fila.activo && esUsuarioActual(fila)
+                    ? 'No puedes desactivar tu propia cuenta'
+                    : null
+                "
                 (pressed)="alternarActivo(fila)"
               />
             </div>

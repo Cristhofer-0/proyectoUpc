@@ -16,10 +16,10 @@
 } @else {
   <form class="max-w-3xl" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
     <div
-      class="flex flex-col gap-5 rounded-xl border border-border bg-surface p-6"
+      class="flex flex-col gap-5 rounded-xl border border-border bg-surface p-6 shadow-card"
       aria-label="Datos del ticket"
     >
-      <mat-form-field class="w-full">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
         <mat-label>Título</mat-label>
         <input
           matInput
@@ -32,22 +32,32 @@
         }
       </mat-form-field>
 
-      <mat-form-field class="w-full">
-        <mat-label>Descripción</mat-label>
-        <textarea
-          matInput
-          formControlName="descripcion"
-          rows="5"
-          placeholder="Explica qué ocurre, desde cuándo y qué has probado"
-          [attr.aria-invalid]="esInvalido('descripcion')"
-        ></textarea>
-        @if (errorCampo('descripcion'); as mensaje) {
-          <p class="m-0 text-sm text-sla-vencido" role="alert">{{ mensaje }}</p>
-        }
-      </mat-form-field>
+      <div>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+          <mat-label>Descripción</mat-label>
+          <textarea
+            matInput
+            formControlName="descripcion"
+            rows="5"
+            maxlength="2000"
+            placeholder="Explica qué ocurre, desde cuándo y qué has probado"
+            [attr.aria-invalid]="esInvalido('descripcion')"
+          ></textarea>
+          @if (errorCampo('descripcion'); as mensaje) {
+            <p class="m-0 text-sm text-sla-vencido" role="alert">{{ mensaje }}</p>
+          }
+        </mat-form-field>
+        <p class="mt-1 mb-0 text-right text-xs text-text-subtle tabular-nums">
+          {{ form.controls.descripcion.value.length }} / 2000
+        </p>
+      </div>
 
       <div class="grid gap-5 md:grid-cols-2">
-        <mat-form-field class="w-full">
+        <mat-form-field
+          appearance="outline"
+          subscriptSizing="dynamic"
+          class="siget-filter-field w-full"
+        >
           <mat-label>Categoría</mat-label>
           <mat-select formControlName="categoriaId">
             @for (categoria of categorias(); track categoria.id) {
@@ -59,7 +69,11 @@
           }
         </mat-form-field>
 
-        <mat-form-field class="w-full">
+        <mat-form-field
+          appearance="outline"
+          subscriptSizing="dynamic"
+          class="siget-filter-field w-full"
+        >
           <mat-label>Prioridad</mat-label>
           <mat-select formControlName="prioridadId">
             @for (prioridad of prioridades(); track prioridad.id) {

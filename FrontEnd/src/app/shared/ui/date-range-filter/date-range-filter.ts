@@ -80,6 +80,33 @@ export class DateRangeFilter {
     this.hastaLocal.set((event.target as HTMLInputElement).value);
   }
 
+  /** Atajos de rango rápido para el tablero. */
+  protected aplicarAtajo(atajo: 'hoy' | '7d' | '30d' | 'mes' | 'todo'): void {
+    if (atajo === 'todo') {
+      this.desdeLocal.set('');
+      this.hastaLocal.set('');
+      this.aplicado.emit({});
+      return;
+    }
+
+    const hoy = new Date();
+    const hasta = this.aIsoLocal(hoy);
+    let inicio = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+
+    if (atajo === '7d') {
+      inicio.setDate(inicio.getDate() - 6);
+    } else if (atajo === '30d') {
+      inicio.setDate(inicio.getDate() - 29);
+    } else if (atajo === 'mes') {
+      inicio = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    }
+
+    const desde = this.aIsoLocal(inicio);
+    this.desdeLocal.set(desde);
+    this.hastaLocal.set(hasta);
+    this.aplicado.emit({ desde, hasta });
+  }
+
   /** Emite el rango confirmado; los campos vacíos se omiten. */
   protected aplicar(): void {
     if (!this.valido()) {
@@ -93,5 +120,12 @@ export class DateRangeFilter {
       ...(desde ? { desde } : {}),
       ...(hasta ? { hasta } : {}),
     });
+  }
+
+  private aIsoLocal(fecha: Date): string {
+    const anio = fecha.getFullYear();
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const dia = String(fecha.getDate()).padStart(2, '0');
+    return `${anio}-${mes}-${dia}`;
   }
 }

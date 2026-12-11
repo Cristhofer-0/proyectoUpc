@@ -2,8 +2,8 @@
   Bitácora del ticket (E2-T6 — HU-007).
 
   Línea de tiempo **cronológica** (CP-017): cada intervención con su autor,
-  su fecha y su hora y su tipo. Debajo, el formulario para registrar un
-  avance (PM-05).
+  su fecha, su hora, su tipo y su imagen de evidencia opcional. Debajo, el
+  formulario para registrar un avance (PM-05).
 -->
 @if (cargando()) {
   <app-loading-state message="Cargando bitácora…" context="Historial de intervenciones" />
@@ -35,7 +35,7 @@
           >
             {{ etiquetaTipo(entrada.tipo) }}
           </span>
-          <time class="text-sm text-text-muted" [attr.datetime]="entrada.fechaHora">
+          <time class="text-sm text-text-muted tabular-nums" [attr.datetime]="entrada.fechaHora">
             {{ entrada.fechaHora | date: 'dd/MM/yyyy HH:mm' }}
           </time>
         </p>
@@ -43,23 +43,147 @@
         @if (entrada.comentario) {
           <p class="m-0 mt-1 text-sm leading-relaxed text-text">{{ entrada.comentario }}</p>
         }
+
+        @if (entrada.imagen; as img) {
+          <button
+            type="button"
+            class="group mt-2.5 inline-block cursor-zoom-in overflow-hidden rounded-lg border border-border bg-surface-alt text-left shadow-card transition-colors hover:border-brand-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            (click)="abrirImagen(img)"
+            [attr.aria-label]="'Ampliar imagen ' + img.nombre"
+          >
+            <img
+              [src]="img.url"
+              [alt]="'Evidencia: ' + img.nombre"
+              class="block max-h-52 w-auto max-w-full object-cover transition-opacity group-hover:opacity-95"
+            />
+            <span
+              class="flex items-center gap-1.5 border-t border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-text-muted"
+            >
+              <svg
+                class="size-3.5 shrink-0 text-primary"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+                <circle cx="9" cy="9" r="2" />
+                <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+              </svg>
+              <span class="max-w-xs truncate">{{ img.nombre }}</span>
+            </span>
+          </button>
+        }
       </li>
     }
   </ol>
 }
 
-<form class="mt-6" [formGroup]="form" (ngSubmit)="registrar()">
+<form
+  class="mt-6 rounded-xl border border-border bg-surface p-5 shadow-card"
+  [formGroup]="form"
+  (ngSubmit)="registrar()"
+>
   <h3 class="m-0 mb-3 text-base font-bold text-text">Registrar un avance</h3>
 
-  <mat-form-field class="w-full">
-    <mat-label>Comentario</mat-label>
-    <textarea
-      matInput
-      formControlName="comentario"
-      rows="3"
-      placeholder="Escribe el avance o la aclaración que queda registrada"
-    ></textarea>
-  </mat-form-field>
+  <div>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full">
+      <mat-label>Comentario</mat-label>
+      <textarea
+        matInput
+        formControlName="comentario"
+        rows="3"
+        maxlength="1000"
+        (input)="onComentarioInput($event)"
+        placeholder="Escribe el avance o la aclaración que queda registrada"
+      ></textarea>
+    </mat-form-field>
+    <p class="mt-1 mb-0 text-right text-xs text-text-subtle tabular-nums">
+      {{ comentarioTexto().length }} / 1000
+    </p>
+  </div>
+
+  <!-- Imagen de evidencia opcional -->
+  <div class="mt-3 mb-4">
+    <input
+      #selectorImagen
+      type="file"
+      accept="image/png,image/jpeg,image/webp,image/gif"
+      class="sr-only"
+      aria-label="Adjuntar imagen de avance"
+      (change)="onImagenSeleccionada($event)"
+    />
+
+    @if (imagenAdjunta(); as img) {
+      <div class="flex items-center gap-3 rounded-lg border border-border bg-surface-alt p-2.5">
+        <img
+          [src]="img.url"
+          [alt]="'Vista previa: ' + img.nombre"
+          class="size-16 shrink-0 rounded-md border border-border object-cover"
+        />
+        <div class="min-w-0 flex-1">
+          <p class="m-0 truncate text-sm font-semibold text-text">{{ img.nombre }}</p>
+          <p class="mt-0.5 mb-0 text-xs text-text-muted tabular-nums">
+            {{ formatearTamano(img.tamano) }} · Imagen adjunta
+          </p>
+        </div>
+        <button
+          type="button"
+          class="cursor-pointer rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-text transition-colors hover:bg-surface-sunken"
+          (click)="quitarImagen()"
+        >
+          Quitar
+        </button>
+      </div>
+    } @else {
+      <button
+        type="button"
+        class="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-dashed px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        [class.border-primary]="arrastrando()"
+        [class.bg-primary-soft]="arrastrando()"
+        [class.border-border-strong]="!arrastrando()"
+        [class.bg-surface-alt]="!arrastrando()"
+        (click)="selectorImagen.click()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave()"
+        (drop)="onDrop($event)"
+      >
+        <span
+          class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface text-text-muted shadow-card"
+          aria-hidden="true"
+        >
+          <svg
+            class="size-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+            <circle cx="9" cy="9" r="2" />
+            <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+          </svg>
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-semibold text-text">
+            Adjuntar imagen de avance <span class="font-normal text-text-muted">(opcional)</span>
+          </span>
+          <span class="block text-xs text-text-muted">
+            Arrastra una captura o haz clic para seleccionar · PNG, JPG, WEBP o GIF (máx. 5 MB)
+          </span>
+        </span>
+      </button>
+    }
+
+    @if (errorImagen(); as mensaje) {
+      <p class="mt-2 mb-0 text-xs font-medium text-danger" role="alert">{{ mensaje }}</p>
+    }
+  </div>
 
   @if (errorRegistro(); as mensaje) {
     <p
@@ -77,3 +201,30 @@
     [disabled]="registrando()"
   />
 </form>
+
+<!-- Visor ampliado (lightbox) -->
+@if (imagenAmpliada(); as img) {
+  <div
+    class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-ink/85 p-4 backdrop-blur-xs"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="'Vista ampliada de ' + img.nombre"
+    (click)="cerrarImagen()"
+  >
+    <div class="relative flex max-w-4xl flex-col items-center gap-3" (click)="$event.stopPropagation()">
+      <button
+        type="button"
+        class="self-end cursor-pointer rounded-lg border border-line bg-ink-2 px-3 py-1.5 text-xs font-semibold text-bone transition-colors hover:bg-ink-3"
+        (click)="cerrarImagen()"
+      >
+        Cerrar
+      </button>
+      <img
+        [src]="img.url"
+        [alt]="img.nombre"
+        class="max-h-[80vh] max-w-[90vw] rounded-lg border border-line object-contain shadow-pop"
+      />
+      <p class="m-0 text-xs font-medium text-bone-dim">{{ img.nombre }}</p>
+    </div>
+  </div>
+}
