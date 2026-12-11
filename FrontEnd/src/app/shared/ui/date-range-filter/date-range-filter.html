@@ -1,0 +1,35 @@
+<form
+  class="flex flex-wrap items-end gap-3"
+  (submit)="aplicar(); $event.preventDefault()"
+  aria-label="Filtro por rango de fechas"
+>
+  <mat-form-field class="w-44" subscriptSizing="dynamic">
+    <mat-label>Desde</mat-label>
+    <input
+      matInput
+      type="date"
+      [value]="desdeLocal()"
+      (input)="onDesde($event)"
+      aria-describedby="rango-error"
+    />
+  </mat-form-field>
+
+  <mat-form-field class="w-44" subscriptSizing="dynamic">
+    <mat-label>Hasta</mat-label>
+    <input
+      matInput
+      type="date"
+      [value]="hastaLocal()"
+      (input)="onHasta($event)"
+      aria-describedby="rango-error"
+    />
+  </mat-form-field>
+
+  <app-button label="Aplicar" type="submit" [disabled]="!valido()" />
+
+  @if (error(); as mensaje) {
+    <p id="rango-error" class="m-0 w-full text-[0.85rem] text-sla-vencido" role="alert">
+      {{ mensaje }}
+    </p>
+  }
+</form>

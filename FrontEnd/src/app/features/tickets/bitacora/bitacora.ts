@@ -1,0 +1,193 @@
+/**
+ * Bitácora del ticket (E2-T6 — HU-007).
+ *
+ * Es la **línea de tiempo auditable** del ticket: cada intervención
+ * (asignación, cambio de estado, comentario o reapertura) con su autor, su
+ * fecha y su hora.
+ *
+ * ## CP-017 — orden cronológico
+ *
+ * El backend devuelve las entradas ordenadas, pero la interfaz **vuelve a
+ * ordenarlas** antes de pintarlas: así la cronología está garantizada aunque
+ * el servidor cambie el orden de las entradas o se añada una nueva con una
+ * fecha anterior.
+ *
+ * ## PM-05 — los avances aparecen y el historial previo no se altera
+ *
+ * Al registrar un comentario, la nueva entrada se **añade** al historial (no
+ * se sustituye) y la lista se vuelve a ordenar.
+ *
+ * ## Estados
+ *
+ * La bitácora tiene sus **tres estados**: carga, vacío (ticket sin
+ * intervenciones) y error (con la opción de reintentar).
+ */
+
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { ApiHttpError } from '../../../core/http/api-error';
+import { Bitacora as EntradaBitacora, TipoBitacora } from '../../../shared/models/bitacora';
+import { Button } from '../../../shared/ui/button/button';
+import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { ErrorState } from '../../../shared/ui/error-state/error-state';
+import { LoadingState } from '../../../shared/ui/loading-state/loading-state';
+import { BitacoraService } from '../services/bitacora.service';
+
+/** Etiqueta legible de cada tipo de intervención. */
+const ETIQUETAS_TIPO: Record<TipoBitacora, string> = {
+  ASIGNACION: 'Asignación',
+  CAMBIO_ESTADO: 'Cambio de estado',
+  COMENTARIO: 'Comentario',
+  REAPERTURA: 'Reapertura',
+};
+
+@Component({
+  selector: 'app-bitacora',
+  imports: [
+    Button,
+    DatePipe,
+    EmptyState,
+    ErrorState,
+    LoadingState,
+    MatFormField,
+    MatInput,
+    MatLabel,
+    ReactiveFormsModule,
+  ],
+  templateUrl: './bitacora.html',
+  host: { class: 'block' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Bitacora {
+  private readonly bitacoraService = inject(BitacoraService);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly fb = inject(FormBuilder);
+
+  /** Identificador del ticket cuya bitácora se muestra. */
+  readonly ticketId = input.required<string>();
+
+  /**
+   * Contador de refresco.
+   *
+   * El detalle del ticket lo incrementa cuando una acción añade una entrada
+   * al historial (asignación, cambio de estado o reapertura); el panel vuelve
+   * a consultar la bitácora y la línea de tiempo se actualiza.
+   */
+  readonly refresco = input(0);
+
+  /** Evento emitido cuando se registra una intervención nueva. */
+  readonly registrado = output<EntradaBitacora>();
+
+  /** Entradas de la bitácora, tal y como las devuelve el servidor. */
+  protected readonly entradas = signal<EntradaBitacora[]>([]);
+
+  /** `true` mientras se carga la bitácora. */
+  protected readonly cargando = signal(true);
+
+  /** Mensaje del error de la última consulta. */
+  protected readonly error = signal<string | null>(null);
+
+  /** `true` mientras se registra un comentario. */
+  protected readonly registrando = signal(false);
+
+  /** Mensaje del error al registrar el comentario. */
+  protected readonly errorRegistro = signal<string | null>(null);
+
+  /**
+   * Entradas en **orden cronológico** (CP-017).
+   *
+   * La comparación es lexicográfica sobre la cadena ISO-8601, que coincide
+   * con el orden temporal porque el formato es de longitud fija.
+   */
+  protected readonly lineaTiempo = computed<EntradaBitacora[]>(() =>
+    [...this.entradas()].sort((a, b) => a.fechaHora.localeCompare(b.fechaHora)),
+  );
+
+  /** Formulario para registrar un avance o comentario. */
+  protected readonly form = this.fb.nonNullable.group({
+    comentario: ['', [Validators.required, Validators.minLength(3)]],
+  });
+
+  constructor() {
+    // La bitácora se carga en cuanto el componente conoce el ticket: el
+    // identificador llega como *input* desde el detalle. El contador de
+    // refresco vuelve a disparar la consulta cuando el detalle lo incrementa.
+    effect(() => {
+      const ticketId = this.ticketId();
+      const refresco = this.refresco();
+
+      if (ticketId) {
+        this.cargar(ticketId);
+      }
+    });
+  }
+
+  /** Etiqueta legible del tipo de intervención. */
+  protected etiquetaTipo(tipo: TipoBitacora): string {
+    return ETIQUETAS_TIPO[tipo] ?? tipo;
+  }
+
+  /**
+   * Registra un comentario en la bitácora (HU-007).
+   *
+   * La entrada nueva se **añade** al historial: las anteriores no se tocan
+   * (PM-05).
+   */
+  protected registrar(): void {
+    const comentario = this.form.controls.comentario.value.trim();
+
+    if (!comentario) {
+      this.form.controls.comentario.markAsTouched();
+      return;
+    }
+
+    this.registrando.set(true);
+    this.errorRegistro.set(null);
+
+    this.bitacoraService.registrar(this.ticketId(), { comentario, tipo: 'COMENTARIO' }).subscribe({
+      next: (entrada) => {
+        this.registrando.set(false);
+        this.entradas.update((entradas) => [...entradas, entrada]);
+        this.form.reset();
+        this.snackBar.open('Comentario registrado en la bitácora.', 'Cerrar', { duration: 4000 });
+        this.registrado.emit(entrada);
+      },
+      error: (err: ApiHttpError) => {
+        this.registrando.set(false);
+        this.errorRegistro.set(err.message);
+      },
+    });
+  }
+
+  /**
+   * Vuelve a consultar la bitácora del ticket.
+   *
+   * Es **pública** porque el detalle del ticket la llama tras una
+   * asignación, un cambio de estado o una reapertura: todas ellas añaden
+   * una entrada nueva al historial.
+   */
+  recargar(): void {
+    this.cargar(this.ticketId());
+  }
+
+  /** Consulta la bitácora del ticket. */
+  private cargar(ticketId: string): void {
+    this.cargando.set(true);
+    this.error.set(null);
+
+    this.bitacoraService.listar(ticketId).subscribe({
+      next: (entradas) => {
+        this.entradas.set(entradas);
+        this.cargando.set(false);
+      },
+      error: (err: ApiHttpError) => {
+        this.error.set(err.message);
+        this.cargando.set(false);
+      },
+    });
+  }
+}

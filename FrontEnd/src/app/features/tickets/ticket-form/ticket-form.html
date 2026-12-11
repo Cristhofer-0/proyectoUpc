@@ -1,0 +1,106 @@
+<!--
+  Formulario de registro de tickets (E2-T3 — HU-002).
+
+  Los errores se pintan **junto a cada campo**, nunca en un aviso genérico:
+  así el usuario sabe exactamente qué corregir (CP-003).
+-->
+<app-page-header
+  title="Registrar ticket"
+  subtitle="Describe la incidencia y el equipo de soporte la atenderá."
+/>
+
+@if (cargando()) {
+  <app-loading-state message="Cargando catálogos…" context="Categorías y prioridades" />
+} @else if (errorCatalogo(); as mensaje) {
+  <app-error-state [message]="mensaje" title="No se pudieron cargar los catálogos" />
+} @else {
+  <form class="max-w-3xl" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+    <div
+      class="flex flex-col gap-5 rounded-xl border border-border bg-surface p-6"
+      aria-label="Datos del ticket"
+    >
+      <mat-form-field class="w-full">
+        <mat-label>Título</mat-label>
+        <input
+          matInput
+          formControlName="titulo"
+          placeholder="Resume la incidencia en una línea"
+          [attr.aria-invalid]="esInvalido('titulo')"
+        />
+        @if (errorCampo('titulo'); as mensaje) {
+          <p class="m-0 text-sm text-sla-vencido" role="alert">{{ mensaje }}</p>
+        }
+      </mat-form-field>
+
+      <mat-form-field class="w-full">
+        <mat-label>Descripción</mat-label>
+        <textarea
+          matInput
+          formControlName="descripcion"
+          rows="5"
+          placeholder="Explica qué ocurre, desde cuándo y qué has probado"
+          [attr.aria-invalid]="esInvalido('descripcion')"
+        ></textarea>
+        @if (errorCampo('descripcion'); as mensaje) {
+          <p class="m-0 text-sm text-sla-vencido" role="alert">{{ mensaje }}</p>
+        }
+      </mat-form-field>
+
+      <div class="grid gap-5 md:grid-cols-2">
+        <mat-form-field class="w-full">
+          <mat-label>Categoría</mat-label>
+          <mat-select formControlName="categoriaId">
+            @for (categoria of categorias(); track categoria.id) {
+              <mat-option [value]="categoria.id">{{ categoria.nombre }}</mat-option>
+            }
+          </mat-select>
+          @if (errorCampo('categoriaId'); as mensaje) {
+            <p class="m-0 text-sm text-sla-vencido" role="alert">{{ mensaje }}</p>
+          }
+        </mat-form-field>
+
+        <mat-form-field class="w-full">
+          <mat-label>Prioridad</mat-label>
+          <mat-select formControlName="prioridadId">
+            @for (prioridad of prioridades(); track prioridad.id) {
+              <mat-option [value]="prioridad.id">
+                {{ prioridad.nombre }} — SLA {{ prioridad.slaHoras }} h
+              </mat-option>
+            }
+          </mat-select>
+          @if (errorCampo('prioridadId'); as mensaje) {
+            <p class="m-0 text-sm text-sla-vencido" role="alert">{{ mensaje }}</p>
+          }
+        </mat-form-field>
+      </div>
+
+      @if (errorEnvio(); as mensaje) {
+        <p
+          class="m-0 rounded-lg border border-sla-vencido/30 bg-sla-vencido/5 px-4 py-3 text-sm text-sla-vencido"
+          role="alert"
+        >
+          {{ mensaje }}
+        </p>
+      }
+
+      <div class="flex flex-wrap gap-3">
+        <!--
+          Botón de envío real: al estar deshabilitado, el navegador no lo
+          toma como botón predeterminado y la tecla Intro no enviaría el
+          formulario. Este botón oculto sí lo es, de modo que al pulsar
+          Intro con el formulario incompleto se marquen los campos y se
+          muestren sus errores (CP-003).
+        -->
+        <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">Registrar ticket</button>
+
+        <app-button
+          type="submit"
+          label="Registrar ticket"
+          [loading]="enviando()"
+          [disabled]="invalido() || enviando()"
+        />
+        <app-button label="Cancelar" variant="secondary" (pressed)="cancelar()" />
+      </div>
+    </div>
+  </form>
+}

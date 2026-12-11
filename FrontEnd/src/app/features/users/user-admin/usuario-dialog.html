@@ -1,0 +1,101 @@
+<h2 mat-dialog-title>
+  {{ datos.modo === 'crear' ? 'Nuevo usuario' : 'Editar usuario' }}
+</h2>
+
+<form [formGroup]="formulario" (ngSubmit)="guardar()">
+  <mat-dialog-content class="flex flex-col gap-1 pt-2">
+    <div class="grid grid-cols-1 gap-x-3 sm:grid-cols-2">
+      <mat-form-field class="w-full">
+        <mat-label>Nombres</mat-label>
+        <input
+          matInput
+          formControlName="nombres"
+          autocomplete="off"
+          (input)="limpiarError('nombres')"
+        />
+        @if (errores()['nombres']; as mensaje) {
+          <mat-error>{{ mensaje }}</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field class="w-full">
+        <mat-label>Apellidos</mat-label>
+        <input
+          matInput
+          formControlName="apellidos"
+          autocomplete="off"
+          (input)="limpiarError('apellidos')"
+        />
+        @if (errores()['apellidos']; as mensaje) {
+          <mat-error>{{ mensaje }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    <mat-form-field class="w-full">
+      <mat-label>Correo</mat-label>
+      <input
+        matInput
+        type="email"
+        formControlName="correo"
+        autocomplete="off"
+        (input)="limpiarError('correo')"
+      />
+      <mat-hint>El correo es único en el sistema y sirve de identidad de acceso.</mat-hint>
+      @if (errores()['correo']; as mensaje) {
+        <mat-error>{{ mensaje }}</mat-error>
+      }
+    </mat-form-field>
+
+    @if (esAlta) {
+      <mat-form-field class="w-full">
+        <mat-label>Contraseña</mat-label>
+        <input
+          matInput
+          type="password"
+          formControlName="password"
+          autocomplete="new-password"
+          (input)="limpiarError('password')"
+        />
+        <mat-hint>Mínimo 8 caracteres.</mat-hint>
+        @if (errores()['password']; as mensaje) {
+          <mat-error>{{ mensaje }}</mat-error>
+        }
+      </mat-form-field>
+    }
+
+    <mat-form-field class="w-full">
+      <mat-label>Rol</mat-label>
+      <mat-select formControlName="rolId" (selectionChange)="limpiarError('rolId')">
+        @if (rolesCargando()) {
+          <mat-option [value]="''" disabled>Cargando roles…</mat-option>
+        }
+        @for (rol of roles(); track rol.id) {
+          <mat-option [value]="rol.id">{{ etiquetaRol(rol.nombre) }}</mat-option>
+        }
+      </mat-select>
+      @if (errores()['rolId']; as mensaje) {
+        <mat-error>{{ mensaje }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-checkbox formControlName="activo">Usuario activo</mat-checkbox>
+
+    @if (rolesError(); as mensaje) {
+      <p class="m-0 text-[0.9rem] text-sla-vencido" role="alert">
+        No se pudo cargar el catálogo de roles: {{ mensaje }}
+      </p>
+    }
+
+    @if (errorGeneral(); as mensaje) {
+      <p class="m-0 text-[0.9rem] text-sla-vencido" role="alert">{{ mensaje }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" (click)="ref.close()">Cancelar</button>
+    <button mat-flat-button type="submit" [disabled]="guardando()">
+      {{ guardando() ? 'Guardando…' : 'Guardar' }}
+    </button>
+  </mat-dialog-actions>
+</form>

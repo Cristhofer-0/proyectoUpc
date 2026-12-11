@@ -1,0 +1,159 @@
+<!--
+  Detalle del ticket (E2-T4).
+
+  Los tres estados de la pantalla (carga, error y contenido) son excluyentes;
+  el contenido sólo se pinta cuando el ticket se ha cargado.
+-->
+@if (cargando()) {
+  <app-loading-state message="Cargando ticket…" context="Consultando al servidor" />
+} @else if (error(); as mensaje) {
+  <app-error-state
+    [message]="mensaje"
+    title="No se pudo cargar el ticket"
+    actionLabel="Reintentar"
+    (retry)="cargar(id())"
+  />
+} @else if (ticket(); as t) {
+  <app-page-header [title]="t.titulo" [subtitle]="'Ticket ' + t.codigo">
+    @if (puedeAsignar()) {
+      <app-button label="Asignar técnico" variant="secondary" (pressed)="abrirAsignacion()" />
+    }
+    @if (puedeCambiarEstado()) {
+      <app-button label="Cambiar estado" (pressed)="abrirCambioEstado()" />
+    }
+    @if (puedeReabrir()) {
+      <app-button label="Reabrir" variant="secondary" (pressed)="abrirReapertura()" />
+    }
+    <a class="no-underline" [routerLink]="rutaListado()">
+      <app-button label="Volver al listado" variant="ghost" />
+    </a>
+  </app-page-header>
+
+  <!-- Cabecera: estado, prioridad, personas, SLA y fechas. -->
+  <dl
+    class="grid gap-4 rounded-xl border border-border bg-surface p-5 sm:grid-cols-2 lg:grid-cols-3"
+  >
+    <div>
+      <dt class="m-0 text-xs font-semibold tracking-wide text-text-muted uppercase">Estado</dt>
+      <dd class="mt-1.5 m-0">
+        <app-status-chip [estado]="t.estado" />
+      </dd>
+    </div>
+
+    <div>
+      <dt class="m-0 text-xs font-semibold tracking-wide text-text-muted uppercase">Prioridad</dt>
+      <dd class="mt-1.5 m-0">
+        <app-priority-chip [prioridad]="t.prioridad.nombre" />
+      </dd>
+    </div>
+
+    <div>
+      <dt class="m-0 text-xs font-semibold tracking-wide text-text-muted uppercase">Solicitante</dt>
+      <dd class="mt-1.5 m-0 font-semibold text-text">{{ t.solicitante.nombre }}</dd>
+    </div>
+
+    <div>
+      <dt class="m-0 text-xs font-semibold tracking-wide text-text-muted uppercase">Técnico</dt>
+      <dd class="mt-1.5 m-0 font-semibold text-text">
+        @if (t.tecnico; as tecnico) {
+          {{ tecnico.nombre }}
+        } @else {
+          <span class="font-normal text-text-muted">Sin asignar</span>
+        }
+      </dd>
+    </div>
+
+    <div>
+      <dt class="m-0 text-xs font-semibold tracking-wide text-text-muted uppercase">SLA</dt>
+      <dd class="mt-1.5 m-0 font-semibold" [class.text-sla-vencido]="t.slaVencido">
+        {{ textoSla() }}
+      </dd>
+    </div>
+
+    <div>
+      <dt class="m-0 text-xs font-semibold tracking-wide text-text-muted uppercase">Categoría</dt>
+      <dd class="mt-1.5 m-0 text-text">{{ t.categoria.nombre }}</dd>
+    </div>
+
+    <div>
+      <dt class="m-0 text-xs font-semibold tracking-wide text-text-muted uppercase">Creado</dt>
+      <dd class="mt-1.5 m-0 text-text">{{ t.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</dd>
+    </div>
+
+    <div>
+      <dt class="m-0 text-xs font-semibold tracking-wide text-text-muted uppercase">Asignado</dt>
+      <dd class="mt-1.5 m-0 text-text">
+        @if (t.fechaAsignacion) {
+          {{ t.fechaAsignacion | date: 'dd/MM/yyyy HH:mm' }}
+        } @else {
+          <span class="text-text-muted">—</span>
+        }
+      </dd>
+    </div>
+
+    <div>
+      <dt class="m-0 text-xs font-semibold tracking-wide text-text-muted uppercase">Resuelto</dt>
+      <dd class="mt-1.5 m-0 text-text">
+        @if (t.fechaResolucion) {
+          {{ t.fechaResolucion | date: 'dd/MM/yyyy HH:mm' }}
+        } @else {
+          <span class="text-text-muted">—</span>
+        }
+      </dd>
+    </div>
+  </dl>
+
+  <mat-tab-group class="mt-6">
+    <!-- Datos del ticket. -->
+    <mat-tab label="Datos">
+      <div class="pt-4">
+        <app-card title="Descripción">
+          <p class="m-0 whitespace-pre-line text-text">{{ t.descripcion }}</p>
+        </app-card>
+      </div>
+    </mat-tab>
+
+    <!-- Bitácora: línea de tiempo cronológica (CP-017). -->
+    <mat-tab label="Bitácora">
+      <div class="pt-4">
+        <app-bitacora [ticketId]="t.id" [refresco]="refrescoBitacora()" />
+      </div>
+    </mat-tab>
+
+    <!-- Asignaciones: técnico responsable e historial. -->
+    <mat-tab label="Asignaciones">
+      <div class="grid gap-4 pt-4 md:grid-cols-2">
+        <app-card title="Asignación actual">
+          @if (t.tecnico; as tecnico) {
+            <p class="m-0">
+              <span class="font-semibold text-text">{{ tecnico.nombre }}</span>
+              @if (t.fechaAsignacion) {
+                <span class="text-text-muted">
+                  — desde el {{ t.fechaAsignacion | date: 'dd/MM/yyyy HH:mm' }}
+                </span>
+              }
+            </p>
+          } @else {
+            <p class="m-0">El ticket todavía no tiene técnico asignado.</p>
+          }
+        </app-card>
+
+        <app-card title="Historial de asignaciones">
+          @if (historialAsignaciones().length === 0) {
+            <p class="m-0">No hay asignaciones registradas en la bitácora.</p>
+          } @else {
+            <ul class="m-0 flex list-none flex-col gap-2 p-0">
+              @for (entrada of historialAsignaciones(); track entrada.id) {
+                <li>
+                  <span class="font-semibold text-text">{{ entrada.autor.nombre }}</span>
+                  <span class="text-text-muted"> · {{ entrada.fechaHora | date: 'dd/MM/yyyy HH:mm' }}</span>
+                  <p class="m-0 mt-0.5 text-sm text-text-muted">{{ entrada.comentario }}</p>
+                </li>
+              }
+            </ul>
+          }
+        </app-card>
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+}
