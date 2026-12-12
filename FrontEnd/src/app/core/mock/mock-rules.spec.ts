@@ -178,7 +178,7 @@ describe('mock-rules', () => {
       expect(puedeAsignarTicket('COORDINADOR')).toBe(true);
       expect(puedeAsignarTicket('TECNICO')).toBe(false);
       expect(puedeAsignarTicket('SOLICITANTE')).toBe(false);
-      expect(puedeAsignarTicket('ADMINISTRADOR')).toBe(false);
+      expect(puedeAsignarTicket('ADMINISTRADOR')).toBe(true);
     });
 
     it('sólo el solicitante registra tickets', () => {

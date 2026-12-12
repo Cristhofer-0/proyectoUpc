@@ -13,7 +13,7 @@
  *
  * | Acción        | Quién puede                                   | Endpoint                            |
  * | ------------- | --------------------------------------------- | ----------------------------------- |
- * | Asignar       | Coordinador                                  | `PUT /api/tickets/{id}/asignacion`  |
+ * | Asignar       | Coordinador y Administrador                   | `PUT /api/tickets/{id}/asignacion`  |
  * | Cambiar estado| Roles con transición (técnico y coordinador)   | `PATCH /api/tickets/{id}/estado`    |
  * | Reabrir       | Solicitante dueño, desde `Resuelto`/`Cerrado` | `POST /api/tickets/{id}/reapertura` |
  *
@@ -106,8 +106,12 @@ export class TicketDetail {
   /* Permisos y acciones disponibles                                         */
   /* --------------------------------------------------------------------- */
 
-  /** Sólo el coordinador puede asignar tickets a un técnico (HU-005). */
-  protected readonly puedeAsignar = computed(() => this.authService.hasRole('COORDINADOR'));
+  /** El coordinador y el administrador pueden asignar tickets a un técnico (HU-005). */
+  protected readonly puedeAsignar = computed(
+    () =>
+      this.authService.hasPermission('TICKET_ASIGNAR') ||
+      this.authService.hasRole('COORDINADOR', 'ADMINISTRADOR'),
+  );
 
   /** Ruta del listado al que vuelve el solicitante (el suyo) o el resto. */
   protected readonly rutaListado = computed(() =>

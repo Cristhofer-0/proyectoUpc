@@ -187,9 +187,9 @@ export function puedeCrearTicket(rol: RolNombre): boolean {
   return rol === 'SOLICITANTE';
 }
 
-/** El rol puede asignar tickets a un técnico (sólo el coordinador). */
+/** El rol puede asignar tickets a un técnico (coordinador y administrador). */
 export function puedeAsignarTicket(rol: RolNombre): boolean {
-  return rol === 'COORDINADOR';
+  return rol === 'COORDINADOR' || rol === 'ADMINISTRADOR';
 }
 
 /** El rol puede cambiar el estado de un ticket (técnico y coordinador). */
