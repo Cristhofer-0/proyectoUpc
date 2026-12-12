@@ -1,7 +1,9 @@
 package com.proyectoupc.siget.api.controller;
 
+import java.io.IOException;
 import java.time.LocalDate;
 
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,7 +14,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.proyectoupc.siget.api.dto.ApiRequests.AsignarTicketRequest;
 import com.proyectoupc.siget.api.dto.ApiRequests.CambiarEstadoRequest;
@@ -26,6 +30,7 @@ import com.proyectoupc.siget.application.dto.PaginaResultado;
 import com.proyectoupc.siget.application.dto.PaginaSolicitud;
 import com.proyectoupc.siget.application.dto.TicketsCommand.AsignarTicketCommand;
 import com.proyectoupc.siget.application.dto.TicketsCommand.CambiarEstadoCommand;
+import com.proyectoupc.siget.application.dto.TicketsCommand.ImagenAdjuntaCommand;
 import com.proyectoupc.siget.application.dto.TicketsCommand.RegistrarBitacoraCommand;
 import com.proyectoupc.siget.application.dto.TicketsCommand.RegistrarTicketCommand;
 import com.proyectoupc.siget.application.dto.TicketsCommand.ReabrirTicketCommand;
@@ -256,7 +261,7 @@ public class TicketController {
         return ResponseEntity.ok(listarBitacora.ejecutar(actor, id));
     }
 
-    @PostMapping("/{id}/bitacora")
+    @PostMapping(value = "/{id}/bitacora", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Registra un comentario o avance en la bitacora")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Entrada registrada en la bitacora"),
@@ -274,6 +279,22 @@ public class TicketController {
             @Valid @RequestBody RegistrarBitacoraRequest peticion) {
         BitacoraDTO entrada = registrarBitacora.ejecutar(actor, id, new RegistrarBitacoraCommand(
                 peticion.tipo(), peticion.comentario()));
+        return ResponseEntity.status(201).body(entrada);
+    }
+
+    @PostMapping(value = "/{id}/bitacora", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Registra un comentario o avance con imagen adjunta (MinIO / S3)")
+    public ResponseEntity<BitacoraDTO> registrarBitacoraConImagen(
+            @AuthenticationPrincipal ActorAutenticado actor,
+            @PathVariable Long id,
+            @RequestParam("comentario") String comentario,
+            @RequestParam(value = "tipo", defaultValue = "COMENTARIO") String tipo,
+            @RequestPart(value = "imagen", required = false) MultipartFile imagen) throws IOException {
+        ImagenAdjuntaCommand adjunto = (imagen != null && !imagen.isEmpty())
+                ? new ImagenAdjuntaCommand(imagen.getOriginalFilename(), imagen.getContentType(), imagen.getBytes())
+                : null;
+        BitacoraDTO entrada = registrarBitacora.ejecutar(actor, id,
+                new RegistrarBitacoraCommand(tipo, comentario, adjunto));
         return ResponseEntity.status(201).body(entrada);
     }
 }

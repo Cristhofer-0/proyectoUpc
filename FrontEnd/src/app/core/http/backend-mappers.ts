@@ -65,6 +65,7 @@ export interface BackendBitacoraDto {
   estadoNuevo?: BackendTicketEstadoDto | null;
   tecnicoAnterior?: { id: number; nombre: string } | null;
   tecnicoNuevo?: { id: number; nombre: string } | null;
+  imagen?: { url: string; nombre: string } | null;
 }
 
 export interface BackendTicketResumenDto {
@@ -325,6 +326,7 @@ export function mapBitacoraDto(dto: BackendBitacoraDto): Bitacora {
     fechaHora: dto.creadoEn,
     tipo: dto.tipo,
     comentario: dto.comentario ?? '',
+    ...(dto.imagen ? { imagen: { url: dto.imagen.url, nombre: dto.imagen.nombre } } : {}),
   };
 }
 

@@ -43,9 +43,13 @@ public final class TicketsDto {
                                         List<String> transicionesPermitidas) {
     }
 
+    public record ImagenBitacoraDTO(String url, String nombre) {
+    }
+
     public record BitacoraDTO(Long id, String tipo, UsuarioResumenDTO autor, Instant creadoEn,
                               String comentario, EstadoDTO estadoAnterior, EstadoDTO estadoNuevo,
-                              UsuarioResumenDTO tecnicoAnterior, UsuarioResumenDTO tecnicoNuevo) {
+                              UsuarioResumenDTO tecnicoAnterior, UsuarioResumenDTO tecnicoNuevo,
+                              ImagenBitacoraDTO imagen) {
     }
 
     /** Fila del listado de tickets (PLAN.md 7.2). */

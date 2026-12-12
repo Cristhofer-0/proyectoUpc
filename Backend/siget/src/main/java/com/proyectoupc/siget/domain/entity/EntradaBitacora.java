@@ -21,11 +21,32 @@ public record EntradaBitacora(
         Long estadoAnteriorId,
         Long estadoNuevoId,
         Long tecnicoAnteriorId,
-        Long tecnicoNuevoId) {
+        Long tecnicoNuevoId,
+        String imagenObjectKey,
+        String imagenNombre,
+        String imagenContentType) {
+
+    public EntradaBitacora(Long id, Long ticketId, TipoBitacora tipo, Long autorId,
+                           String autorNombre, Instant creadoEn, String comentario,
+                           Long estadoAnteriorId, Long estadoNuevoId,
+                           Long tecnicoAnteriorId, Long tecnicoNuevoId) {
+        this(id, ticketId, tipo, autorId, autorNombre, creadoEn, comentario,
+                estadoAnteriorId, estadoNuevoId, tecnicoAnteriorId, tecnicoNuevoId,
+                null, null, null);
+    }
 
     public static EntradaBitacora crear(Long ticketId, TipoBitacora tipo, Long autorId,
-                                         String autorNombre, Instant creadoEn, String comentario) {
+                                        String autorNombre, Instant creadoEn, String comentario) {
         return new EntradaBitacora(null, ticketId, tipo, autorId, autorNombre, creadoEn,
-                comentario, null, null, null, null);
+                comentario, null, null, null, null, null, null, null);
+    }
+
+    public static EntradaBitacora crearConImagen(Long ticketId, TipoBitacora tipo, Long autorId,
+                                                 String autorNombre, Instant creadoEn,
+                                                 String comentario, String imagenObjectKey,
+                                                 String imagenNombre, String imagenContentType) {
+        return new EntradaBitacora(null, ticketId, tipo, autorId, autorNombre, creadoEn,
+                comentario, null, null, null, null,
+                imagenObjectKey, imagenNombre, imagenContentType);
     }
 }

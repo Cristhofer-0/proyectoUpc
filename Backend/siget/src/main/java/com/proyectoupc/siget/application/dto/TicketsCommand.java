@@ -24,8 +24,16 @@ public final class TicketsCommand {
     public record CambiarEstadoCommand(String estado, String comentario) {
     }
 
+    /** Imagen adjunta opcional para una entrada de bitacora. */
+    public record ImagenAdjuntaCommand(String nombreOriginal, String contentType, byte[] contenido) {
+    }
+
     /** RN-BIT-02: tipo COMENTARIO o AVANCE. */
-    public record RegistrarBitacoraCommand(String tipo, String comentario) {
+    public record RegistrarBitacoraCommand(String tipo, String comentario,
+                                           ImagenAdjuntaCommand imagen) {
+        public RegistrarBitacoraCommand(String tipo, String comentario) {
+            this(tipo, comentario, null);
+        }
     }
 
     /** RN-REA-03. */

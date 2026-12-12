@@ -54,6 +54,7 @@ const TIPOS_IMAGEN_PERMITIDOS = new Set(['image/png', 'image/jpeg', 'image/webp'
 /** Imagen seleccionada en el formulario antes de enviarla. */
 interface ImagenAdjunta extends ImagenBitacora {
   tamano: number;
+  archivo?: File;
 }
 
 @Component({
@@ -223,6 +224,7 @@ export class Bitacora {
           url: lector.result,
           nombre: archivo.name,
           tamano: archivo.size,
+          archivo,
         });
       }
     };
@@ -278,7 +280,12 @@ export class Bitacora {
     const payload = {
       comentario,
       tipo: 'COMENTARIO' as const,
-      ...(adjunta ? { imagen: { url: adjunta.url, nombre: adjunta.nombre } } : {}),
+      ...(adjunta
+        ? {
+            imagen: { url: adjunta.url, nombre: adjunta.nombre },
+            ...(adjunta.archivo ? { archivo: adjunta.archivo } : {}),
+          }
+        : {}),
     };
 
     this.bitacoraService.registrar(this.ticketId(), payload).subscribe({

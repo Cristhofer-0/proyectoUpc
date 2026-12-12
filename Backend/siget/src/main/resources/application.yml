@@ -2,6 +2,11 @@ spring:
   application:
     name: siget
 
+  servlet:
+    multipart:
+      max-file-size: 6MB
+      max-request-size: 8MB
+
   datasource:
     url: ${SIGET_DB_URL:jdbc:postgresql://localhost:5432/siget}
     username: ${SIGET_DB_USER:siget}
@@ -58,6 +63,14 @@ siget:
   admin-inicial:
     email: ${SIGET_ADMIN_EMAIL:}
     password: ${SIGET_ADMIN_PASSWORD:}
+  almacenamiento:
+    minio:
+      habilitado: ${SIGET_MINIO_ENABLED:true}
+      endpoint: ${SIGET_MINIO_ENDPOINT:http://localhost:9000}
+      access-key: ${SIGET_MINIO_ACCESS_KEY:minioadmin}
+      secret-key: ${SIGET_MINIO_SECRET_KEY:minioadmin}
+      bucket: ${SIGET_MINIO_BUCKET:siget-evidencias}
+      expiracion-url-seg: ${SIGET_MINIO_URL_EXPIRACION_SEG:7200}
 
 logging:
   level:

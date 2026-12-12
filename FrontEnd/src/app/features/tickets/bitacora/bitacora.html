@@ -47,15 +47,17 @@
         @if (entrada.imagen; as img) {
           <button
             type="button"
-            class="group mt-2.5 inline-block cursor-zoom-in overflow-hidden rounded-lg border border-border bg-surface-alt text-left shadow-card transition-colors hover:border-brand-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            class="group mt-2.5 inline-flex max-w-full flex-col cursor-zoom-in overflow-hidden rounded-lg border border-border bg-surface text-left shadow-card transition-colors hover:border-brand-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             (click)="abrirImagen(img)"
             [attr.aria-label]="'Ampliar imagen ' + img.nombre"
           >
-            <img
-              [src]="img.url"
-              [alt]="'Evidencia: ' + img.nombre"
-              class="block max-h-52 w-auto max-w-full object-cover transition-opacity group-hover:opacity-95"
-            />
+            <span class="flex min-h-20 w-full items-center justify-center bg-surface-alt p-2">
+              <img
+                [src]="img.url"
+                [alt]="'Evidencia: ' + img.nombre"
+                class="block max-h-56 max-w-full h-auto w-auto object-contain transition-opacity group-hover:opacity-95"
+              />
+            </span>
             <span
               class="flex items-center gap-1.5 border-t border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-text-muted"
             >
@@ -123,7 +125,7 @@
         <img
           [src]="img.url"
           [alt]="'Vista previa: ' + img.nombre"
-          class="size-16 shrink-0 rounded-md border border-border object-cover"
+          class="size-16 shrink-0 rounded-md border border-border bg-surface p-1 object-contain"
         />
         <div class="min-w-0 flex-1">
           <p class="m-0 truncate text-sm font-semibold text-text">{{ img.nombre }}</p>

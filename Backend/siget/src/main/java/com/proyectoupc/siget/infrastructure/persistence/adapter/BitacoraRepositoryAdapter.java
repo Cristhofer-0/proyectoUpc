@@ -47,6 +47,9 @@ public class BitacoraRepositoryAdapter implements TicketsPorts.BitacoraRepositor
         entidad.setEstadoNuevoId(entrada.estadoNuevoId());
         entidad.setTecnicoAnteriorId(entrada.tecnicoAnteriorId());
         entidad.setTecnicoNuevoId(entrada.tecnicoNuevoId());
+        entidad.setImagenObjectKey(entrada.imagenObjectKey());
+        entidad.setImagenNombre(entrada.imagenNombre());
+        entidad.setImagenContentType(entrada.imagenContentType());
         return TicketMapper.aDominio(bitacora.save(entidad));
     }
 

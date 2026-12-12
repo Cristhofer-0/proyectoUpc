@@ -65,6 +65,9 @@ public final class TicketMapper {
                 entidad.getEstadoAnteriorId(),
                 entidad.getEstadoNuevoId(),
                 entidad.getTecnicoAnteriorId(),
-                entidad.getTecnicoNuevoId());
+                entidad.getTecnicoNuevoId(),
+                entidad.getImagenObjectKey(),
+                entidad.getImagenNombre(),
+                entidad.getImagenContentType());
     }
 }

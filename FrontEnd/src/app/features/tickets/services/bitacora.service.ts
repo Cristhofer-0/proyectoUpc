@@ -30,6 +30,8 @@ export interface BitacoraRegistro {
   tipo: TipoBitacora;
   /** Imagen opcional de evidencia adjunta al avance. */
   imagen?: ImagenBitacora;
+  /** Archivo binario de imagen a subir por multipart/form-data hacia MinIO. */
+  archivo?: File;
 }
 
 /**
@@ -62,6 +64,15 @@ export class BitacoraService {
    * @param registro Comentario y tipo de la intervención.
    */
   registrar(ticketId: string, registro: BitacoraRegistro): Observable<Bitacora> {
+    if (registro.archivo) {
+      const formData = new FormData();
+      formData.append('tipo', registro.tipo);
+      formData.append('comentario', registro.comentario);
+      formData.append('imagen', registro.archivo, registro.archivo.name);
+      return this.api
+        .post<BackendBitacoraDto, FormData>(`/tickets/${ticketId}/bitacora`, formData)
+        .pipe(map(mapBitacoraDto));
+    }
     const body = {
       tipo: registro.tipo,
       comentario: registro.comentario,

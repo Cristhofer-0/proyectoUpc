@@ -59,6 +59,15 @@ public class BitacoraJpaEntity {
     @Column(name = "tecnico_nuevo_id")
     private Long tecnicoNuevoId;
 
+    @Column(name = "imagen_object_key", length = 300)
+    private String imagenObjectKey;
+
+    @Column(name = "imagen_nombre", length = 255)
+    private String imagenNombre;
+
+    @Column(name = "imagen_content_type", length = 100)
+    private String imagenContentType;
+
     public Long getId() {
         return id;
     }
@@ -99,6 +108,18 @@ public class BitacoraJpaEntity {
         return tecnicoNuevoId;
     }
 
+    public String getImagenObjectKey() {
+        return imagenObjectKey;
+    }
+
+    public String getImagenNombre() {
+        return imagenNombre;
+    }
+
+    public String getImagenContentType() {
+        return imagenContentType;
+    }
+
     public void setTipo(TipoBitacora tipo) {
         this.tipo = tipo;
     }
@@ -133,5 +154,17 @@ public class BitacoraJpaEntity {
 
     public void setAutor(UsuarioJpaEntity autor) {
         this.autor = autor;
+    }
+
+    public void setImagenObjectKey(String imagenObjectKey) {
+        this.imagenObjectKey = imagenObjectKey;
+    }
+
+    public void setImagenNombre(String imagenNombre) {
+        this.imagenNombre = imagenNombre;
+    }
+
+    public void setImagenContentType(String imagenContentType) {
+        this.imagenContentType = imagenContentType;
     }
 }

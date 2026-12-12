@@ -1,6 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { Button } from '../button/button';
 
 /**
@@ -17,24 +15,19 @@ export interface RangoFechas {
   hasta?: string;
 }
 
+/** Atajo rápido activo o modo personalizado. */
+export type AtajoRango = 'todo' | 'hoy' | '7d' | '30d' | 'mes' | 'personalizado';
+
 /**
  * Filtro de rango de fechas **reutilizable** (HU-009, E4-T3).
  *
- * Dos campos de fecha (`desde` y `hasta`) y un botón **Aplicar**. El
- * componente **no consulta nada**: sólo emite el rango cuando el usuario
- * confirma, de modo que la pantalla decide qué peticiones se disparan.
- *
- * ```html
- * <app-date-range-filter
- *   [desde]="rango().desde"
- *   [hasta]="rango().hasta"
- *   (aplicado)="cargar($event)"
- * />
- * ```
+ * Ofrece rangos rápidos (`Todo`, `Hoy`, `7 días`, `30 días`, `Mes actual`) con
+ * estado activo visible y un modo `Personalizado` desplegable con dos campos
+ * `Desde` / `Hasta` y botón **Aplicar**.
  */
 @Component({
   selector: 'app-date-range-filter',
-  imports: [MatFormFieldModule, MatInputModule, Button],
+  imports: [Button],
   templateUrl: './date-range-filter.html',
   host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,6 +47,35 @@ export class DateRangeFilter {
 
   /** Fecha final que se está editando. */
   protected readonly hastaLocal = linkedSignal(() => this.hasta() ?? '');
+
+  /**
+   * Atajo activo en la barra de filtros.
+   *
+   * Si la pantalla entrega un rango inicial desde fuera, arranca en
+   * `personalizado`; si no hay fechas, arranca en `todo`.
+   */
+  protected readonly atajoActivo = linkedSignal<AtajoRango>(() =>
+    this.desde() || this.hasta() ? 'personalizado' : 'todo',
+  );
+
+  /** Muestra los inputs `Desde` / `Hasta` sólo en modo personalizado. */
+  protected readonly mostrarPersonalizado = computed(() => this.atajoActivo() === 'personalizado');
+
+  /** Etiqueta compacta del período activo para mostrar junto a los badges. */
+  protected readonly resumenPeriodo = computed(() => {
+    const desde = this.desdeLocal();
+    const hasta = this.hastaLocal();
+
+    if (!desde && !hasta) {
+      return 'Todo el historial';
+    }
+    if (desde && hasta) {
+      return desde === hasta
+        ? this.formatearFecha(desde)
+        : `${this.formatearFecha(desde)} – ${this.formatearFecha(hasta)}`;
+    }
+    return desde ? `Desde ${this.formatearFecha(desde)}` : `Hasta ${this.formatearFecha(hasta)}`;
+  });
 
   /** Mensaje de validación del rango (vacío si el rango es correcto). */
   protected readonly error = computed(() => {
@@ -80,8 +102,15 @@ export class DateRangeFilter {
     this.hastaLocal.set((event.target as HTMLInputElement).value);
   }
 
+  /** Activa el modo personalizado para editar manualmente `Desde` y `Hasta`. */
+  protected abrirPersonalizado(): void {
+    this.atajoActivo.set('personalizado');
+  }
+
   /** Atajos de rango rápido para el tablero. */
-  protected aplicarAtajo(atajo: 'hoy' | '7d' | '30d' | 'mes' | 'todo'): void {
+  protected aplicarAtajo(atajo: Exclude<AtajoRango, 'personalizado'>): void {
+    this.atajoActivo.set(atajo);
+
     if (atajo === 'todo') {
       this.desdeLocal.set('');
       this.hastaLocal.set('');
@@ -127,5 +156,10 @@ export class DateRangeFilter {
     const mes = String(fecha.getMonth() + 1).padStart(2, '0');
     const dia = String(fecha.getDate()).padStart(2, '0');
     return `${anio}-${mes}-${dia}`;
+  }
+
+  private formatearFecha(iso: string): string {
+    const partes = iso.split('-');
+    return partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : iso;
   }
 }

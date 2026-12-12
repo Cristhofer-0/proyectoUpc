@@ -185,6 +185,14 @@ abstract class TicketUseCaseSupport {
     }
 
     protected BitacoraDTO bitacoraDTO(EntradaBitacora entrada) {
+        TicketsDto.ImagenBitacoraDTO imagen = null;
+        if (entrada.imagenObjectKey() != null && !entrada.imagenObjectKey().isBlank()
+                && almacenamientoArchivos != null) {
+            String url = almacenamientoArchivos.obtenerUrlLectura(entrada.imagenObjectKey());
+            if (url != null) {
+                imagen = new TicketsDto.ImagenBitacoraDTO(url, entrada.imagenNombre());
+            }
+        }
         return new BitacoraDTO(
                 entrada.id(),
                 entrada.tipo().name(),
@@ -201,7 +209,16 @@ abstract class TicketUseCaseSupport {
                 entrada.tecnicoAnteriorId() == null ? null
                         : consultaUsuarios.resumen(entrada.tecnicoAnteriorId()).orElse(null),
                 entrada.tecnicoNuevoId() == null ? null
-                        : consultaUsuarios.resumen(entrada.tecnicoNuevoId()).orElse(null));
+                        : consultaUsuarios.resumen(entrada.tecnicoNuevoId()).orElse(null),
+                imagen);
+    }
+
+    private com.proyectoupc.siget.application.port.out.AlmacenamientoArchivosPort almacenamientoArchivos;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setAlmacenamientoArchivos(
+            com.proyectoupc.siget.application.port.out.AlmacenamientoArchivosPort almacenamientoArchivos) {
+        this.almacenamientoArchivos = almacenamientoArchivos;
     }
 
     /** Bitacora del ticket en orden cronologico ascendente (RN-DET-02). */

@@ -2,13 +2,15 @@
   <app-page-header
     title="Tablero de indicadores"
     subtitle="Indicadores de gestión del área de soporte técnico"
-  >
+  />
+
+  <div class="mb-6">
     <app-date-range-filter
       [desde]="rango().desde"
       [hasta]="rango().hasta"
       (aplicado)="aplicarRango($event)"
     />
-  </app-page-header>
+  </div>
 
   <!-- ============================ Indicadores ============================ -->
   @if (cargando()) {
