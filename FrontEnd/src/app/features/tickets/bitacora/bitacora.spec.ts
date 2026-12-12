@@ -1,14 +1,20 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { AuthService } from '../../../core/auth/auth-service';
 import { APP_CONFIG } from '../../../core/config/app-config';
+import { CodigoPermiso } from '../../../core/models/auth';
 import { Bitacora as EntradaBitacora } from '../../../shared/models/bitacora';
+import { RolNombre } from '../../../shared/models/usuario';
 import { Bitacora } from './bitacora';
 
 describe('Bitacora', () => {
   let component: Bitacora;
   let fixture: ComponentFixture<Bitacora>;
   let httpMock: HttpTestingController;
+  const rolesActivos = signal<RolNombre[]>(['TECNICO']);
+  const permisosActivos = signal<CodigoPermiso[]>(['BITACORA_ESCRIBIR', 'BITACORA_VER']);
 
   const ticketId = 'tkt-0001';
   const bitacoraUrl = `${APP_CONFIG.apiUrl}/tickets/${ticketId}/bitacora`;
@@ -27,9 +33,29 @@ describe('Bitacora', () => {
 
   beforeEach(async () => {
     TestBed.resetTestingModule();
+    rolesActivos.set(['TECNICO']);
+    permisosActivos.set(['BITACORA_ESCRIBIR', 'BITACORA_VER']);
     await TestBed.configureTestingModule({
       imports: [Bitacora],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: AuthService,
+          useValue: {
+            roles: rolesActivos,
+            permisos: permisosActivos,
+            hasRole: (...roles: RolNombre[]) => {
+              const actuales = rolesActivos().map((rol) => rol.toUpperCase());
+              return roles.some((rol) => actuales.includes(rol.toUpperCase()));
+            },
+            hasPermission: (...permisos: CodigoPermiso[]) => {
+              const actuales = permisosActivos();
+              return permisos.some((permiso) => actuales.includes(permiso));
+            },
+          },
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Bitacora);
@@ -40,9 +66,27 @@ describe('Bitacora', () => {
 
   afterEach(() => httpMock.verify());
 
+  it('oculta el formulario de comentarios para el rol SOLICITANTE pero muestra los registros', () => {
+    rolesActivos.set(['SOLICITANTE']);
+    permisosActivos.set(['BITACORA_VER']);
+    fixture.detectChanges();
+    httpMock.expectOne(bitacoraUrl).flush([]);
+    component['entradas'].set([entradaConImagen]);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Se reemplazó el cable HDMI.');
+    expect(el.querySelector('form')).toBeNull();
+
+    component['form'].controls.comentario.setValue('Intento de comentario');
+    component['registrar']();
+    httpMock.expectNone((r) => r.url === bitacoraUrl && r.method === 'POST');
+  });
+
   it('muestra la miniatura de la imagen adjunta y abre/cierra el visor ampliado', () => {
     fixture.detectChanges();
-    httpMock.expectOne(bitacoraUrl).flush({ data: [entradaConImagen] });
+    httpMock.expectOne(bitacoraUrl).flush([]);
+    component['entradas'].set([entradaConImagen]);
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
@@ -80,13 +124,11 @@ describe('Bitacora', () => {
     });
 
     req.flush({
-      data: {
-        id: 'bit-2',
-        autor: { id: 'usr-2', nombre: 'Luis Torres' },
-        fechaHora: '2026-03-05T11:00:00.000Z',
-        tipo: 'COMENTARIO',
-        comentario: 'Revisando el equipo en sitio',
-      },
+      id: 2,
+      autor: { id: 2, nombre: 'Luis Torres' },
+      creadoEn: '2026-03-05T11:00:00.000Z',
+      tipo: 'COMENTARIO',
+      comentario: 'Revisando el equipo en sitio',
     });
   });
 
@@ -134,21 +176,14 @@ describe('Bitacora', () => {
     expect(req.request.body).toEqual({
       comentario: 'Avance con captura',
       tipo: 'COMENTARIO',
-      imagen: {
-        url: 'data:image/png;base64,AAA=',
-        nombre: 'captura.png',
-      },
     });
 
     req.flush({
-      data: {
-        id: 'bit-3',
-        autor: { id: 'usr-2', nombre: 'Luis Torres' },
-        fechaHora: '2026-03-05T12:00:00.000Z',
-        tipo: 'COMENTARIO',
-        comentario: 'Avance con captura',
-        imagen: { url: 'data:image/png;base64,AAA=', nombre: 'captura.png' },
-      },
+      id: 3,
+      autor: { id: 2, nombre: 'Luis Torres' },
+      creadoEn: '2026-03-05T12:00:00.000Z',
+      tipo: 'COMENTARIO',
+      comentario: 'Avance con captura',
     });
 
     expect(component['imagenAdjunta']()).toBeNull();

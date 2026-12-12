@@ -55,6 +55,12 @@ export interface Prioridad {
    * de indicadores lo usa para el porcentaje de cumplimiento del SLA.
    */
   slaHoras: number;
+  /** Nivel numérico de prioridad en el backend (1 = mayor prioridad). */
+  nivel?: number;
+  /** Tiempo máximo de primera respuesta en minutos. */
+  tiempoRespuestaMin?: number;
+  /** Tiempo máximo de resolución en minutos. */
+  tiempoResolucionMin?: number;
 }
 
 /**
@@ -68,10 +74,14 @@ export interface Prioridad {
 export interface Estado {
   /** Identificador del estado. */
   id: string;
+  /** Código estable del estado en el backend (por ejemplo, `EN_ANALISIS`). */
+  codigo?: string;
   /** Nombre del estado, tal como se muestra en la interfaz. */
   nombre: string;
   /** Descripción opcional del significado del estado. */
   descripcion?: string;
+  /** Color hexadecimal del estado para mostrar en la interfaz. */
+  color?: string;
   /** Si el estado está activo. */
   activo: boolean;
   /**

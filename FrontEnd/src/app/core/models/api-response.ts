@@ -13,6 +13,7 @@ export interface ApiResponse<T> {
 /** Error normalizado para mostrar en la UI. */
 export interface ApiError {
   status: number;
+  code?: string;
   message: string;
   /**
    * Errores por campo, presentes en las respuestas 400 de validación.

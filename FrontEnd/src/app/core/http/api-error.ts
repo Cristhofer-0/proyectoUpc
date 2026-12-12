@@ -26,35 +26,57 @@ export class ApiHttpError extends Error implements ApiError {
   /** Código HTTP de la respuesta fallida. */
   readonly status: number;
 
+  /** Código de error de dominio estable devuelto por el backend (opcional). */
+  readonly code?: string;
+
   /** Errores por campo (sólo en las respuestas 400 de validación). */
   readonly errors: Record<string, string>;
 
-  constructor(status: number, message: string, errors: Record<string, string> = {}) {
+  constructor(status: number, message: string, errors: Record<string, string> = {}, code?: string) {
     super(message);
     this.name = 'ApiHttpError';
     this.status = status;
+    this.code = code;
     this.errors = errors;
   }
 }
 
 /**
- * Lee el cuerpo de error del backend, con formato `{ status, message, errors? }`.
+ * Lee el cuerpo de error del backend, con formato
+ * `{ timestamp?, status, code?, message, path?, errors? }`.
+ *
+ * Soporta `errors` tanto como arreglo `[{ campo, mensaje }]` (formato de
+ * `GlobalExceptionHandler` en Spring Boot) como mapa `{ campo: mensaje }`.
  */
-function readBackendError(body: unknown): { message?: string; errors: Record<string, string> } {
+function readBackendError(body: unknown): {
+  code?: string;
+  message?: string;
+  errors: Record<string, string>;
+} {
   if (!body || typeof body !== 'object') {
     return { errors: {} };
   }
 
-  const raw = body as { message?: unknown; errors?: unknown };
+  const raw = body as { code?: unknown; message?: unknown; errors?: unknown };
   const errors: Record<string, string> = {};
 
-  if (raw.errors && typeof raw.errors === 'object') {
+  if (Array.isArray(raw.errors)) {
+    for (const item of raw.errors) {
+      if (item && typeof item === 'object') {
+        const { campo, mensaje } = item as { campo?: unknown; mensaje?: unknown };
+        if (typeof campo === 'string' && campo.length > 0 && mensaje !== undefined) {
+          errors[campo] = typeof mensaje === 'string' ? mensaje : String(mensaje);
+        }
+      }
+    }
+  } else if (raw.errors && typeof raw.errors === 'object') {
     for (const [campo, valor] of Object.entries(raw.errors as Record<string, unknown>)) {
       errors[campo] = typeof valor === 'string' ? valor : String(valor);
     }
   }
 
   return {
+    code: typeof raw.code === 'string' ? raw.code : undefined,
     message: typeof raw.message === 'string' ? raw.message : undefined,
     errors,
   };
@@ -76,13 +98,13 @@ export function toApiError(error: unknown): ApiHttpError {
   }
 
   if (error instanceof HttpErrorResponse) {
-    const { message, errors } = readBackendError(error.error);
+    const { code, message, errors } = readBackendError(error.error);
     const fallback =
       error.status >= 500
         ? 'Ocurrió un error en el servidor. Inténtalo de nuevo en un momento.'
         : (DEFAULT_MESSAGES[error.status] ?? 'Ocurrió un error inesperado.');
 
-    return new ApiHttpError(error.status, message ?? fallback, errors);
+    return new ApiHttpError(error.status, message ?? fallback, errors, code);
   }
 
   const fallback = error instanceof Error ? error.message : 'Ocurrió un error inesperado.';

@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { APP_CONFIG } from '../../../core/config/app-config';
+import { BackendIndicadoresDto, BackendTicketResumenDto } from '../../../core/http/backend-mappers';
 import { Indicadores } from '../../../shared/models/indicadores';
 import { TicketResumen } from '../../../shared/models/ticket';
 import { ReportService, agruparPorMes, etiquetaMes } from './report.service';
@@ -10,21 +11,23 @@ describe('ReportService', () => {
   let service: ReportService;
   let httpMock: HttpTestingController;
 
-  /** Indicadores de ejemplo que devuelve el backend. */
-  const indicadores: Indicadores = {
+  /** Respuesta real de GET /api/reportes/indicadores (IndicadoresDTO). */
+  const indicadoresBackend: BackendIndicadoresDto = {
+    periodo: { desde: '2026-01-01', hasta: '2026-03-31' },
     totalTickets: 13,
-    porEstado: [{ estado: 'Nuevo', total: 2 }],
-    porPrioridad: [{ prioridad: 'Alta', total: 5 }],
-    porTecnico: [{ tecnico: 'L. Torres', total: 9 }],
-    tiempoPromedioPrimeraRespuestaHoras: 1.5,
-    tiempoPromedioResolucionHoras: 26.4,
-    cumplimientoSlaPorcentaje: 84.6,
-    slaVencidoPorcentaje: 15.4,
+    sinAsignar: 2,
+    porEstado: [{ codigo: 'NUEVO', nombre: 'Nuevo', total: 2 }],
+    porPrioridad: [{ id: 2, nombre: 'Alta', total: 5 }],
+    porTecnico: [{ tecnicoId: 3, nombre: 'L. Torres', total: 9, abiertos: 4 }],
+    tiempoPromedioPrimeraRespuestaMin: 90,
+    tiempoPromedioResolucionMin: 1584,
+    sla: {
+      respuesta: { porcentajeCumplimiento: 90, porcentajeVencimiento: 10 },
+      resolucion: { porcentajeCumplimiento: 84.6, porcentajeVencimiento: 15.4 },
+    },
   };
 
   beforeEach(() => {
-    // El reinicio explícito deja la prueba independiente del orden en que el
-    // runner ejecute los ficheros de prueba.
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -44,7 +47,7 @@ describe('ReportService', () => {
     expect(req.request.method).toBe('GET');
     expect(req.request.params.has('desde')).toBe(false);
     expect(req.request.params.has('hasta')).toBe(false);
-    req.flush({ data: indicadores });
+    req.flush(indicadoresBackend);
   });
 
   it('envía el rango de fechas en la consulta de indicadores', () => {
@@ -55,31 +58,38 @@ describe('ReportService', () => {
     );
     expect(req.request.params.get('desde')).toBe('2026-01-01');
     expect(req.request.params.get('hasta')).toBe('2026-03-31');
-    req.flush({ data: indicadores });
+    req.flush(indicadoresBackend);
   });
 
-  it('devuelve los indicadores que devuelve el backend (CP-019)', () => {
+  it('mapea IndicadoresDTO (minutos -> horas y sla.resolucion) (CP-019)', () => {
     let recibidos: Indicadores | undefined;
 
     service.obtenerIndicadores({}).subscribe((datos) => (recibidos = datos));
 
     httpMock
       .expectOne((peticion) => peticion.url === `${APP_CONFIG.apiUrl}/reportes/indicadores`)
-      .flush({ data: indicadores });
+      .flush(indicadoresBackend);
 
-    expect(recibidos).toEqual(indicadores);
-    expect(recibidos?.totalTickets).toBe(13);
-    expect(recibidos?.cumplimientoSlaPorcentaje).toBe(84.6);
-    expect(recibidos?.slaVencidoPorcentaje).toBe(15.4);
+    expect(recibidos).toEqual({
+      totalTickets: 13,
+      porEstado: [{ estado: 'Nuevo', total: 2 }],
+      porPrioridad: [{ prioridad: 'Alta', total: 5 }],
+      porTecnico: [{ tecnico: 'L. Torres', total: 9 }],
+      tiempoPromedioPrimeraRespuestaHoras: 1.5,
+      tiempoPromedioResolucionHoras: 26.4,
+      cumplimientoSlaPorcentaje: 84.6,
+      slaVencidoPorcentaje: 15.4,
+    });
   });
 
-  it('envía el mismo rango de fechas en la petición de la evolución mensual', () => {
+  it('envía el rango de fechas y size=100 (límite máximo del backend) en la evolución mensual', () => {
     service.obtenerEvolucionMensual({ desde: '2026-01-01', hasta: '2026-03-31' }).subscribe();
 
     const req = httpMock.expectOne((peticion) => peticion.url === `${APP_CONFIG.apiUrl}/tickets`);
     expect(req.request.params.get('desde')).toBe('2026-01-01');
     expect(req.request.params.get('hasta')).toBe('2026-03-31');
-    req.flush({ data: { content: [], page: 0, size: 500, total: 0, totalPages: 0 } });
+    expect(req.request.params.get('size')).toBe('100');
+    req.flush({ content: [], page: 0, size: 100, totalElements: 0, totalPages: 0 });
   });
 
   it('reconstruye la evolución mensual a partir de los tickets del período', () => {
@@ -87,52 +97,34 @@ describe('ReportService', () => {
 
     service.obtenerEvolucionMensual({}).subscribe((datos) => (puntos = datos));
 
-    const tickets: TicketResumen[] = [
-      {
-        id: 'tkt-1',
-        codigo: 'TKT-0001',
-        titulo: 'Uno',
-        estado: 'Nuevo',
-        prioridad: { id: 'pri-001', nombre: 'Alta' },
-        tecnico: null,
-        solicitante: { id: 'usr-1', nombre: 'M. Quispe' },
-        slaHoras: 4,
-        slaVencido: false,
-        creadoEn: '2026-01-10T08:00:00.000Z',
-        actualizadoEn: '2026-01-10T08:00:00.000Z',
-      },
-      {
-        id: 'tkt-2',
-        codigo: 'TKT-0002',
-        titulo: 'Dos',
-        estado: 'Nuevo',
-        prioridad: { id: 'pri-001', nombre: 'Alta' },
-        tecnico: null,
-        solicitante: { id: 'usr-1', nombre: 'M. Quispe' },
-        slaHoras: 4,
-        slaVencido: false,
-        creadoEn: '2026-01-20T08:00:00.000Z',
-        actualizadoEn: '2026-01-20T08:00:00.000Z',
-      },
-      {
-        id: 'tkt-3',
-        codigo: 'TKT-0003',
-        titulo: 'Tres',
-        estado: 'Nuevo',
-        prioridad: { id: 'pri-001', nombre: 'Alta' },
-        tecnico: null,
-        solicitante: { id: 'usr-1', nombre: 'M. Quispe' },
-        slaHoras: 4,
-        slaVencido: false,
-        creadoEn: '2026-02-05T08:00:00.000Z',
-        actualizadoEn: '2026-02-05T08:00:00.000Z',
-      },
-    ];
+    const baseTicket = (id: number, creadoEn: string): BackendTicketResumenDto => ({
+      id,
+      codigo: `TKT-000${id}`,
+      titulo: `Ticket ${id}`,
+      estado: { codigo: 'NUEVO', nombre: 'Nuevo', color: '#6B7280' },
+      categoria: { id: 1, nombre: 'Hardware' },
+      prioridad: { id: 2, nombre: 'Alta', nivel: 2 },
+      solicitante: { id: 1, nombre: 'M. Quispe' },
+      tecnico: null,
+      creadoEn,
+      actualizadoEn: creadoEn,
+      limiteRespuesta: null,
+      limiteResolucion: null,
+      sla: null,
+    });
 
     httpMock
       .expectOne((peticion) => peticion.url === `${APP_CONFIG.apiUrl}/tickets`)
       .flush({
-        data: { content: tickets, page: 0, size: 500, total: 3, totalPages: 1 },
+        content: [
+          baseTicket(1, '2026-01-10T08:00:00.000Z'),
+          baseTicket(2, '2026-01-20T08:00:00.000Z'),
+          baseTicket(3, '2026-02-05T08:00:00.000Z'),
+        ],
+        page: 0,
+        size: 100,
+        totalElements: 3,
+        totalPages: 1,
       });
 
     expect(puntos).toEqual([

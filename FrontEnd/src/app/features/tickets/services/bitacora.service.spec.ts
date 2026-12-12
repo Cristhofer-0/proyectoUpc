@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { APP_CONFIG } from '../../../core/config/app-config';
 import { ApiHttpError } from '../../../core/http/api-error';
+import { BackendBitacoraDto } from '../../../core/http/backend-mappers';
 import { Bitacora } from '../../../shared/models/bitacora';
 import { BitacoraService } from './bitacora.service';
 
@@ -12,10 +13,10 @@ describe('BitacoraService', () => {
 
   const base = APP_CONFIG.apiUrl;
 
-  const entrada: Bitacora = {
-    id: 'bit-0001',
-    autor: { id: 'usr-002', nombre: 'L. Torres', rol: 'TECNICO' },
-    fechaHora: '2026-03-05T10:00:00.000Z',
+  const entradaBackend: BackendBitacoraDto = {
+    id: 1,
+    autor: { id: 2, nombre: 'L. Torres' },
+    creadoEn: '2026-03-05T10:00:00.000Z',
     tipo: 'COMENTARIO',
     comentario: 'Se revisó la configuración',
   };
@@ -32,28 +33,30 @@ describe('BitacoraService', () => {
   afterEach(() => httpMock.verify());
 
   describe('listar', () => {
-    it('consulta la bitácora del ticket', () => {
+    it('consulta la bitácora del ticket y mapea creadoEn a fechaHora', () => {
       let entradas: Bitacora[] | undefined;
 
-      service.listar('tkt-0001').subscribe((resultado) => (entradas = resultado));
+      service.listar('1').subscribe((resultado) => (entradas = resultado));
 
-      const req = httpMock.expectOne(`${base}/tickets/tkt-0001/bitacora`);
+      const req = httpMock.expectOne(`${base}/tickets/1/bitacora`);
 
       expect(req.request.method).toBe('GET');
 
-      req.flush({ data: [entrada], message: '1 intervención(es) registrada(s).' });
+      req.flush([entradaBackend]);
 
       expect(entradas).toHaveLength(1);
+      expect(entradas?.[0].id).toBe('1');
       expect(entradas?.[0].autor.nombre).toBe('L. Torres');
+      expect(entradas?.[0].fechaHora).toBe('2026-03-05T10:00:00.000Z');
     });
 
     it('propaga el error del servidor', () => {
       let error: ApiHttpError | undefined;
 
-      service.listar('tkt-0001').subscribe({ error: (err) => (error = err as ApiHttpError) });
+      service.listar('1').subscribe({ error: (err) => (error = err as ApiHttpError) });
 
       httpMock
-        .expectOne(`${base}/tickets/tkt-0001/bitacora`)
+        .expectOne(`${base}/tickets/1/bitacora`)
         .flush({ status: 500, message: 'Error interno' }, { status: 500, statusText: 'Server Error' });
 
       expect(error?.status).toBe(500);
@@ -61,41 +64,46 @@ describe('BitacoraService', () => {
   });
 
   describe('registrar', () => {
-    it('envía el comentario y el tipo de la intervención', () => {
+    it('envía solo tipo y comentario (sin propiedades desconocidas como imagen)', () => {
       let nueva: Bitacora | undefined;
 
       service
-        .registrar('tkt-0001', { comentario: 'Se cambió el cable', tipo: 'COMENTARIO' })
+        .registrar('1', {
+          comentario: 'Se cambió el cable',
+          tipo: 'COMENTARIO',
+          imagen: { url: 'data:image/png;base64,AAA', nombre: 'foto.png' },
+        })
         .subscribe((resultado) => (nueva = resultado));
 
-      const req = httpMock.expectOne(`${base}/tickets/tkt-0001/bitacora`);
+      const req = httpMock.expectOne(`${base}/tickets/1/bitacora`);
 
       expect(req.request.method).toBe('POST');
-      expect(req.request.body).toEqual({ comentario: 'Se cambió el cable', tipo: 'COMENTARIO' });
+      expect(req.request.body).toEqual({ tipo: 'COMENTARIO', comentario: 'Se cambió el cable' });
 
-      req.flush({ data: entrada }, { status: 201, statusText: 'Created' });
+      req.flush(entradaBackend, { status: 201, statusText: 'Created' });
 
       expect(nueva?.comentario).toBe('Se revisó la configuración');
     });
 
-    it('propaga el 400 con el error del campo comentario', () => {
+    it('propaga el 400 con el error del campo comentario en formato array de Spring Boot', () => {
       let error: ApiHttpError | undefined;
 
-      service.registrar('tkt-0001', { comentario: '', tipo: 'COMENTARIO' }).subscribe({
+      service.registrar('1', { comentario: '', tipo: 'COMENTARIO' }).subscribe({
         error: (err) => (error = err as ApiHttpError),
       });
 
-      httpMock.expectOne(`${base}/tickets/tkt-0001/bitacora`).flush(
+      httpMock.expectOne(`${base}/tickets/1/bitacora`).flush(
         {
           status: 400,
-          message: 'El comentario no puede estar vacío.',
-          errors: { comentario: 'Escribe el avance que quieres registrar.' },
+          code: 'VALIDACION_FALLIDA',
+          message: 'Revisa los datos ingresados e intentalo de nuevo.',
+          errors: [{ campo: 'comentario', mensaje: 'El comentario es obligatorio.' }],
         },
         { status: 400, statusText: 'Bad Request' },
       );
 
       expect(error?.status).toBe(400);
-      expect(error?.errors['comentario']).toBe('Escribe el avance que quieres registrar.');
+      expect(error?.errors['comentario']).toBe('El comentario es obligatorio.');
     });
   });
 });

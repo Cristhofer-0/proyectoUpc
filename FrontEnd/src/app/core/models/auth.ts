@@ -1,6 +1,23 @@
 import { RolNombre } from '../../shared/models/usuario';
 
 /**
+ * Permisos granulares del sistema (`CodigoPermiso.java`).
+ */
+export type CodigoPermiso =
+  | 'TICKET_CREAR'
+  | 'TICKET_VER_PROPIOS'
+  | 'TICKET_VER_ASIGNADOS'
+  | 'TICKET_VER_TODOS'
+  | 'TICKET_ASIGNAR'
+  | 'TICKET_CAMBIAR_ESTADO'
+  | 'TICKET_REABRIR'
+  | 'BITACORA_ESCRIBIR'
+  | 'BITACORA_VER'
+  | 'CATALOGO_ADMIN'
+  | 'USUARIO_ADMIN'
+  | 'REPORTE_VER';
+
+/**
  * Usuario autenticado tal como lo devuelve el backend.
  *
  * Los roles se tipan con {@link RolNombre}, que es la fuente canónica de los
@@ -11,22 +28,25 @@ export interface Auth {
   email: string;
   fullName: string;
   roles: RolNombre[];
+  permisos?: CodigoPermiso[];
 }
 
-/** Credenciales que travelan en el POST /auth/login. */
+/** Credenciales que viajan en el POST /api/auth/login. */
 export interface LoginCredentials {
   email: string;
   password: string;
 }
 
 /**
- * Respuesta de POST /auth/login.
+ * Sesión autenticada normalizada (mapeada desde `SesionDTO` de `POST /api/auth/login`).
  *
  * Es también el contenido que `AuthService` persiste en `localStorage`, de
- * modo que la sesión (token, usuario y roles) sobrevive a un refresco de
- * página.
+ * modo que la sesión (token, usuario, roles y permisos) sobrevive a un refresco
+ * de página.
  */
 export interface AuthSession {
   token: string;
+  tokenType?: string;
+  expiresIn?: number;
   user: Auth;
 }

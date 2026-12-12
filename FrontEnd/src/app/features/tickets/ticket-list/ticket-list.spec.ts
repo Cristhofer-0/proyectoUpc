@@ -1,97 +1,142 @@
 import { HttpParams, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth-service';
 import { APP_CONFIG } from '../../../core/config/app-config';
-import { Estado, Prioridad } from '../../../shared/models/catalogo';
-import { TicketResumen } from '../../../shared/models/ticket';
-import { Usuario } from '../../../shared/models/usuario';
+import {
+  BackendEstadoDto,
+  BackendPrioridadDto,
+  BackendTicketResumenDto,
+  BackendUsuarioResumenDto,
+} from '../../../core/http/backend-mappers';
+import { RolNombre } from '../../../shared/models/usuario';
 import { TicketList } from './ticket-list';
 
 describe('TicketList', () => {
   let component: TicketList;
   let fixture: ComponentFixture<TicketList>;
   let httpMock: HttpTestingController;
+  const rolesActivos = signal<RolNombre[]>(['COORDINADOR']);
 
   const base = APP_CONFIG.apiUrl;
 
-  const estadosCatalogo: Estado[] = [
-    { id: 'est-001', nombre: 'Nuevo', activo: true, orden: 1, esFinal: false },
-    { id: 'est-002', nombre: 'En análisis', activo: true, orden: 2, esFinal: false },
-  ];
-
-  const prioridadesCatalogo: Prioridad[] = [
-    { id: 'pri-001', nombre: 'Alta', activo: true, slaHoras: 4 },
-    { id: 'pri-002', nombre: 'Media', activo: true, slaHoras: 24 },
-  ];
-
-  const usuarios: Usuario[] = [
+  const estadosCatalogo: BackendEstadoDto[] = [
     {
-      id: 'usr-002',
-      nombres: 'Luis',
-      apellidos: 'Torres Vega',
-      correo: 'tecnico@upc.edu.pe',
+      id: 1,
+      codigo: 'NUEVO',
+      nombre: 'Nuevo',
+      descripcion: null,
+      color: '#6B7280',
+      orden: 1,
+      esInicial: true,
+      esFinal: false,
+      pausaSla: false,
+      esSistema: true,
+      activo: true,
+    },
+    {
+      id: 2,
+      codigo: 'EN_ANALISIS',
+      nombre: 'En analisis',
+      descripcion: null,
+      color: '#2563EB',
+      orden: 2,
+      esInicial: false,
+      esFinal: false,
+      pausaSla: false,
+      esSistema: true,
+      activo: true,
+    },
+  ];
+
+  const prioridadesCatalogo: BackendPrioridadDto[] = [
+    {
+      id: 1,
+      nombre: 'Alta',
+      nivel: 2,
+      tiempoRespuestaMin: 60,
+      tiempoResolucionMin: 240,
+      descripcion: null,
+      activo: true,
+    },
+    {
+      id: 2,
+      nombre: 'Media',
+      nivel: 3,
+      tiempoRespuestaMin: 240,
+      tiempoResolucionMin: 1440,
+      descripcion: null,
+      activo: true,
+    },
+  ];
+
+  const tecnicosBackend: BackendUsuarioResumenDto[] = [
+    {
+      id: 2,
+      nombreCompleto: 'Luis Torres Vega',
+      email: 'tecnico@upc.edu.pe',
       rol: 'TECNICO',
       activo: true,
     },
   ];
 
-  const ticket: TicketResumen = {
-    id: 'tkt-0001',
+  const ticket: BackendTicketResumenDto = {
+    id: 1,
     codigo: 'TKT-0001',
     titulo: 'El monitor no enciende',
-    estado: 'Nuevo',
-    prioridad: { id: 'pri-001', nombre: 'Alta', slaHoras: 4 },
-    tecnico: { id: 'usr-002', nombre: 'L. Torres' },
-    solicitante: { id: 'usr-001', nombre: 'M. Quispe' },
-    slaHoras: 4,
-    slaVencido: false,
+    estado: { codigo: 'NUEVO', nombre: 'Nuevo', color: '#6B7280' },
+    categoria: { id: 1, nombre: 'Hardware' },
+    prioridad: { id: 1, nombre: 'Alta', nivel: 2 },
+    tecnico: { id: 2, nombre: 'L. Torres' },
+    solicitante: { id: 1, nombre: 'M. Quispe' },
     creadoEn: '2026-03-05T10:00:00.000Z',
     actualizadoEn: '2026-03-05T10:00:00.000Z',
+    limiteRespuesta: '2026-03-05T11:00:00.000Z',
+    limiteResolucion: '2026-03-05T14:00:00.000Z',
+    sla: {
+      respuestaCumplida: null,
+      resolucionCumplida: null,
+      respuestaVencida: false,
+      resolucionVencida: false,
+    },
   };
 
   /** Responde a las peticiones de catálogos y directorio del primer render. */
   function responderCatalogos(incluirUsuarios = true): void {
-    httpMock.expectOne((r) => r.url === `${base}/estados`).flush({ data: estadosCatalogo });
-    httpMock.expectOne((r) => r.url === `${base}/prioridades`).flush({ data: prioridadesCatalogo });
+    httpMock.expectOne((r) => r.url === `${base}/estados`).flush(estadosCatalogo);
+    httpMock.expectOne((r) => r.url === `${base}/prioridades`).flush(prioridadesCatalogo);
 
     if (incluirUsuarios) {
-      httpMock.expectOne((r) => r.url === `${base}/usuarios`).flush({ data: usuarios });
+      httpMock.expectOne((r) => r.url === `${base}/usuarios/tecnicos`).flush(tecnicosBackend);
     }
   }
 
   /** Responde a la petición del listado con la página indicada. */
-  function responderListado(contenido: TicketResumen[] = [ticket]): void {
+  function responderListado(contenido: BackendTicketResumenDto[] = [ticket]): void {
     httpMock.expectOne((r) => r.url === `${base}/tickets`).flush({
-      data: {
-        content: contenido,
-        page: 0,
-        size: 10,
-        total: contenido.length,
-        totalPages: contenido.length > 0 ? 1 : 0,
-      },
+      content: contenido,
+      page: 0,
+      size: 10,
+      totalElements: contenido.length,
+      totalPages: contenido.length > 0 ? 1 : 0,
     });
   }
 
   /**
    * Captura la petición del listado que está abierta **y** la responde.
-   *
-   * `expectOne` consume la petición de la cola, así que no puede usarse dos
-   * veces sobre la misma: este helper hace las dos cosas de una vez y devuelve
-   * la petición para poder inspeccionar sus query params.
    */
-  function capturarListado(contenido: TicketResumen[] = [ticket]): {
+  function capturarListado(contenido: BackendTicketResumenDto[] = [ticket]): {
     params: HttpParams;
   } {
     const req = httpMock.expectOne((r) => r.url === `${base}/tickets`);
     req.flush({
-      data: {
-        content: contenido,
-        page: 0,
-        size: 10,
-        total: contenido.length,
-        totalPages: contenido.length > 0 ? 1 : 0,
-      },
+      content: contenido,
+      page: 0,
+      size: 10,
+      totalElements: contenido.length,
+      totalPages: contenido.length > 0 ? 1 : 0,
     });
 
     return { params: req.request.params };
@@ -102,10 +147,25 @@ describe('TicketList', () => {
     // siguiente configuración falla con "Cannot configure the test module when
     // the test module has already been instantiated".
     TestBed.resetTestingModule();
+    rolesActivos.set(['COORDINADOR']);
 
     await TestBed.configureTestingModule({
       imports: [TicketList],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: {
+            roles: rolesActivos,
+            hasRole: (...roles: RolNombre[]) => {
+              const actuales = rolesActivos().map((rol) => rol.toUpperCase());
+              return roles.some((rol) => actuales.includes(rol.toUpperCase()));
+            },
+          },
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(TicketList);
@@ -179,13 +239,11 @@ describe('TicketList', () => {
     expect(req.request.method).toBe('GET');
 
     req.flush({
-      data: {
-        content: [ticket],
-        page: 0,
-        size: 10,
-        total: 1,
-        totalPages: 1,
-      },
+      content: [ticket],
+      page: 0,
+      size: 10,
+      totalElements: 1,
+      totalPages: 1,
     });
   });
 
@@ -213,7 +271,7 @@ describe('TicketList', () => {
 
     const { params } = capturarListado();
 
-    expect(params.get('estado')).toBe('Nuevo');
+    expect(params.get('estado')).toBe('NUEVO');
     expect(params.get('page')).toBe('0');
     expect(params.get('sort')).toBe('creadoEn,desc');
   });
@@ -223,15 +281,15 @@ describe('TicketList', () => {
     responderCatalogos();
     responderListado();
 
-    component['onPrioridad']('pri-001');
+    component['onPrioridad']('1');
     responderListado();
 
-    component['onTecnico']('usr-002');
+    component['onTecnico']('2');
 
     const { params } = capturarListado();
 
-    expect(params.get('prioridad')).toBe('pri-001');
-    expect(params.get('tecnicoId')).toBe('usr-002');
+    expect(params.get('prioridadId')).toBe('1');
+    expect(params.get('tecnicoId')).toBe('2');
   });
 
   it('envía el rango de fechas en formato ISO', () => {
@@ -336,9 +394,20 @@ describe('TicketList', () => {
     fixture.detectChanges();
 
     // Sólo se esperan los catálogos: el directorio de usuarios no se pide.
-    httpMock.expectOne((r) => r.url === `${base}/estados`).flush({ data: estadosCatalogo });
-    httpMock.expectOne((r) => r.url === `${base}/prioridades`).flush({ data: prioridadesCatalogo });
-    httpMock.expectNone((r) => r.url === `${base}/usuarios`);
+    httpMock.expectOne((r) => r.url === `${base}/estados`).flush(estadosCatalogo);
+    httpMock.expectOne((r) => r.url === `${base}/prioridades`).flush(prioridadesCatalogo);
+    httpMock.expectNone((r) => r.url === `${base}/usuarios/tecnicos`);
+
+    responderListado();
+  });
+
+  it('no consulta el directorio de tecnicos cuando el usuario tiene rol TECNICO', () => {
+    rolesActivos.set(['TECNICO']);
+    fixture.detectChanges();
+
+    httpMock.expectOne((r) => r.url === `${base}/estados`).flush(estadosCatalogo);
+    httpMock.expectOne((r) => r.url === `${base}/prioridades`).flush(prioridadesCatalogo);
+    httpMock.expectNone((r) => r.url === `${base}/usuarios/tecnicos`);
 
     responderListado();
   });

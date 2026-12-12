@@ -12,8 +12,15 @@
  */
 
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { ApiService } from '../../../core/http/api-service';
+import {
+  BackendPaginaResultado,
+  BackendUsuarioDto,
+  BackendUsuarioResumenDto,
+  mapUsuarioDto,
+  mapUsuarioResumenDto,
+} from '../../../core/http/backend-mappers';
 import { RolNombre, Usuario } from '../../../shared/models/usuario';
 
 /**
@@ -24,12 +31,29 @@ export class DirectorioService {
   private readonly api = inject(ApiService);
 
   /**
+   * Lista los técnicos activos (`GET /api/usuarios/tecnicos`).
+   *
+   * Disponible para cualquier usuario autenticado (evita 403 en `GET /api/usuarios`
+   * para roles que no son Administrador).
+   */
+  tecnicos(): Observable<Usuario[]> {
+    return this.api
+      .get<BackendUsuarioResumenDto[]>('/usuarios/tecnicos')
+      .pipe(map((items) => items.map(mapUsuarioResumenDto)));
+  }
+
+  /**
    * Lista usuarios del sistema, opcionalmente filtrados por rol.
    *
    * @param rol Rol por el que se filtra (por ejemplo, `TECNICO`); si se omite,
    *           se devuelven todos los usuarios.
    */
   usuarios(rol?: RolNombre): Observable<Usuario[]> {
-    return this.api.get<Usuario[]>('/usuarios', { rol });
+    if (rol === 'TECNICO') {
+      return this.tecnicos();
+    }
+    return this.api
+      .get<BackendPaginaResultado<BackendUsuarioDto>>('/usuarios', { rol, size: 100 })
+      .pipe(map((pagina) => (pagina.content ?? []).map(mapUsuarioDto)));
   }
 }

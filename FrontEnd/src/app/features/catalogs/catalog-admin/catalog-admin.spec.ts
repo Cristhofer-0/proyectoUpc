@@ -121,7 +121,11 @@ describe('CatalogAdmin', () => {
 
     const peticion = httpMock.expectOne(`${APP_CONFIG.apiUrl}/categorias/cat-1`);
     expect(peticion.request.method).toBe('PUT');
-    expect(peticion.request.body).toEqual({ activo: false });
+    expect(peticion.request.body).toEqual({
+      nombre: categorias[0].nombre,
+      descripcion: categorias[0].descripcion,
+      activo: false,
+    });
 
     peticion.flush({ data: { ...categorias[0], activo: false } });
 

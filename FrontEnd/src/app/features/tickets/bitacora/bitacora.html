@@ -82,11 +82,12 @@
   </ol>
 }
 
-<form
-  class="mt-6 rounded-xl border border-border bg-surface p-5 shadow-card"
-  [formGroup]="form"
-  (ngSubmit)="registrar()"
->
+@if (puedeRegistrarComentario()) {
+  <form
+    class="mt-6 rounded-xl border border-border bg-surface p-5 shadow-card"
+    [formGroup]="form"
+    (ngSubmit)="registrar()"
+  >
   <h3 class="m-0 mb-3 text-base font-bold text-text">Registrar un avance</h3>
 
   <div>
@@ -194,13 +195,14 @@
     </p>
   }
 
-  <app-button
-    type="submit"
-    label="Registrar comentario"
-    [loading]="registrando()"
-    [disabled]="registrando()"
-  />
-</form>
+    <app-button
+      type="submit"
+      label="Registrar comentario"
+      [loading]="registrando()"
+      [disabled]="registrando()"
+    />
+  </form>
+}
 
 <!-- Visor ampliado (lightbox) -->
 @if (imagenAmpliada(); as img) {

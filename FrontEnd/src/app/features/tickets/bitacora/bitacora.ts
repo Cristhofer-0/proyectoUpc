@@ -24,6 +24,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { AuthService } from '../../../core/auth/auth-service';
 import { ApiHttpError } from '../../../core/http/api-error';
 import {
   Bitacora as EntradaBitacora,
@@ -74,6 +75,7 @@ interface ImagenAdjunta extends ImagenBitacora {
 })
 export class Bitacora {
   private readonly bitacoraService = inject(BitacoraService);
+  private readonly authService = inject(AuthService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly fb = inject(FormBuilder);
 
@@ -130,6 +132,18 @@ export class Bitacora {
    */
   protected readonly lineaTiempo = computed<EntradaBitacora[]>(() =>
     [...this.entradas()].sort((a, b) => a.fechaHora.localeCompare(b.fechaHora)),
+  );
+
+  /**
+   * `true` si el usuario puede registrar comentarios en la bitácora.
+   *
+   * El solicitante sólo puede consultar los registros (`BITACORA_VER`); no
+   * puede registrar comentarios ni avances (`BITACORA_ESCRIBIR`).
+   */
+  protected readonly puedeRegistrarComentario = computed(
+    () =>
+      this.authService.hasPermission('BITACORA_ESCRIBIR') ||
+      this.authService.hasRole('TECNICO', 'COORDINADOR', 'ADMINISTRADOR'),
   );
 
   /** Formulario para registrar un avance o comentario. */
@@ -246,6 +260,10 @@ export class Bitacora {
    * (PM-05).
    */
   protected registrar(): void {
+    if (!this.puedeRegistrarComentario()) {
+      return;
+    }
+
     const comentario = this.form.controls.comentario.value.trim();
 
     if (!comentario) {

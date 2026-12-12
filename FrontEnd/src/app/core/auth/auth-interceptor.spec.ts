@@ -44,4 +44,14 @@ describe('authInterceptor', () => {
     expect(req.request.headers.has('Authorization')).toBe(false);
     req.flush({});
   });
+
+  it('no añade el encabezado Authorization en /api/auth/login aunque exista token', () => {
+    localStorage.setItem(APP_CONFIG.sessionStorageKey, JSON.stringify(sesion));
+
+    TestBed.inject(HttpClient).post('/api/auth/login', {}).subscribe();
+
+    const req = httpMock.expectOne('/api/auth/login');
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    req.flush({});
+  });
 });

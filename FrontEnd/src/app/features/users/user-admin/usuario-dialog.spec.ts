@@ -46,13 +46,11 @@ describe('UsuarioDialog', () => {
     cerrar.mockClear();
     fixture.detectChanges();
 
-    // El diálogo carga el catálogo de roles para el desplegable.
-    httpMock.expectOne(`${APP_CONFIG.apiUrl}/roles`).flush({
-      data: [
-        { id: 'rol-001', nombre: 'SOLICITANTE', activo: true },
-        { id: 'rol-002', nombre: 'TECNICO', activo: true },
-      ],
-    });
+    // El diálogo carga el catálogo de roles para el desplegable (`GET /api/usuarios/roles`).
+    httpMock.expectOne(`${APP_CONFIG.apiUrl}/usuarios/roles`).flush([
+      { id: 1, codigo: 'SOLICITANTE', nombre: 'Solicitante', descripcion: 'Registra tickets' },
+      { id: 2, codigo: 'TECNICO', nombre: 'Tecnico', descripcion: 'Atiende tickets' },
+    ]);
     fixture.detectChanges();
   });
 
@@ -78,7 +76,7 @@ describe('UsuarioDialog', () => {
       apellidos: 'Ríos Salazar',
       correo: 'ana@upc.edu.pe',
       password: 'Password123!',
-      rolId: 'rol-002',
+      rolId: '2',
       activo: true,
     });
     fixture.detectChanges();
@@ -95,11 +93,18 @@ describe('UsuarioDialog', () => {
       apellidos: 'Ríos Salazar',
       correo: 'ana@upc.edu.pe',
       password: 'Password123!',
-      rolId: 'rol-002',
+      rolId: 2,
       activo: true,
     });
 
-    peticion.flush({ data: { id: 'usr-9' } });
+    peticion.flush({
+      id: 9,
+      nombres: 'Ana',
+      apellidos: 'Ríos Salazar',
+      email: 'ana@upc.edu.pe',
+      rol: 'TECNICO',
+      activo: true,
+    });
 
     expect(cerrar).toHaveBeenCalled();
   });
@@ -110,7 +115,7 @@ describe('UsuarioDialog', () => {
       apellidos: 'Ríos Salazar',
       correo: 'ana@upc.edu.pe',
       password: 'Password123!',
-      rolId: 'rol-002',
+      rolId: '2',
       activo: true,
     });
     fixture.detectChanges();
@@ -123,8 +128,9 @@ describe('UsuarioDialog', () => {
     httpMock.expectOne(`${APP_CONFIG.apiUrl}/usuarios`).flush(
       {
         status: 409,
+        code: 'CORREO_DUPLICADO',
         message: 'Ya existe un usuario registrado con el correo ana@upc.edu.pe.',
-        errors: { correo: 'Este correo ya está registrado.' },
+        errors: [{ campo: 'correo', mensaje: 'Este correo ya está registrado.' }],
       },
       { status: 409, statusText: 'Conflict' },
     );

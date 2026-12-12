@@ -67,6 +67,7 @@ import { MatSort, MatSortHeader } from '@angular/material/sort';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiHttpError } from '../../../core/http/api-error';
 import { Paginator, PaginacionRequest } from '../../../shared/paginator/paginator';
+import { AuthService } from '../../../core/auth/auth-service';
 import { Estado, Prioridad } from '../../../shared/models/catalogo';
 import { FiltrosTicket } from '../../../shared/models/filtros';
 import { Ordenamiento, Pagina } from '../../../shared/models/paginacion';
@@ -149,6 +150,7 @@ export class TicketList implements OnInit {
   private readonly ticketService = inject(TicketService);
   private readonly catalogosService = inject(CatalogosService);
   private readonly directorioService = inject(DirectorioService);
+  private readonly authService = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -271,8 +273,12 @@ export class TicketList implements OnInit {
     this.catalogoPrioridades().filter((prioridad) => prioridad.activo !== false),
   );
 
-  /** Muestra el filtro por técnico sólo en la bandeja general. */
-  protected readonly muestraTecnicos = computed(() => this.ambito() === 'todos');
+  /** Muestra el filtro por técnico sólo en la bandeja general para roles con permiso de asignación/supervisión. */
+  protected readonly muestraTecnicos = computed(
+    () =>
+      this.ambito() === 'todos' &&
+      this.authService.hasRole('COORDINADOR', 'ADMINISTRADOR'),
+  );
 
   /* --------------------------------------------------------------------- */
   /* Presentación                                                            */
@@ -322,9 +328,9 @@ export class TicketList implements OnInit {
     this.hidratarDesdeUrl();
     this.cargarCatalogos();
 
-    // El directorio de usuarios está restringido a los roles que atienden
-    // incidencias: el solicitante no puede consultarlo, así que en su vista
-    // personal el filtro por técnico no se ofrece.
+    // El directorio de técnicos (`GET /api/usuarios/tecnicos`, RN-USU-08) está
+    // restringido a COORDINADOR y ADMINISTRADOR; ni el solicitante ni el
+    // técnico deben consultarlo.
     if (this.muestraTecnicos()) {
       this.cargarTecnicos();
     }

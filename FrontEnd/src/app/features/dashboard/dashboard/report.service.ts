@@ -1,8 +1,14 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiService } from '../../../core/http/api-service';
+import {
+  BackendIndicadoresDto,
+  BackendPaginaResultado,
+  BackendTicketResumenDto,
+  mapIndicadoresDto,
+  mapTicketResumenDto,
+} from '../../../core/http/backend-mappers';
 import { Indicadores } from '../../../shared/models/indicadores';
-import { Pagina } from '../../../shared/models/paginacion';
 import { TicketResumen } from '../../../shared/models/ticket';
 import { RangoFechas } from '../../../shared/ui/date-range-filter/date-range-filter';
 
@@ -45,7 +51,7 @@ const MESES: readonly string[] = [
  * listado de tickets. Con un backend real este tamaño debería ser la
  * paginación completa del rango (o un endpoint `porMes` dedicado).
  */
-const TAMANO_EVOLUCION = 500;
+const TAMANO_EVOLUCION = 100;
 
 /**
  * Servicio del **tablero de indicadores** (HU-009, E4).
@@ -70,10 +76,12 @@ export class ReportService {
    * @param rango Rango de fechas (`desde` / `hasta`).
    */
   obtenerIndicadores(rango: RangoFechas): Observable<Indicadores> {
-    return this.api.get<Indicadores>('/reportes/indicadores', {
-      desde: rango.desde,
-      hasta: rango.hasta,
-    });
+    return this.api
+      .get<BackendIndicadoresDto>('/reportes/indicadores', {
+        desde: rango.desde,
+        hasta: rango.hasta,
+      })
+      .pipe(map(mapIndicadoresDto));
   }
 
   /**
@@ -83,14 +91,14 @@ export class ReportService {
    */
   obtenerEvolucionMensual(rango: RangoFechas): Observable<PuntoMensual[]> {
     return this.api
-      .get<Pagina<TicketResumen>>('/tickets', {
+      .get<BackendPaginaResultado<BackendTicketResumenDto>>('/tickets', {
         desde: rango.desde,
         hasta: rango.hasta,
         page: 0,
         size: TAMANO_EVOLUCION,
         sort: 'creadoEn,asc',
       })
-      .pipe(map((pagina) => agruparPorMes(pagina.content)));
+      .pipe(map((pagina) => agruparPorMes((pagina.content ?? []).map(mapTicketResumenDto))));
   }
 }
 

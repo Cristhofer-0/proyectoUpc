@@ -125,12 +125,17 @@ export class UsuarioDialog {
         this.roles.set(roles);
         this.rolesCargando.set(false);
 
-        // Si el usuario tenía un rol que el backend no devolvió en el
-        // catálogo (o si el catálogo no lo incluye), se deja el desplegable
-        // con el valor recibido para no perder el dato al guardar.
+        // Si el usuario editado no traía `rolId` explícito (el backend devuelve `rol`),
+        // se resuelve su identificador desde el catálogo de roles cargado.
         const actual = this.formulario.controls.rolId.value;
+        const usuario = this.datos.usuario;
 
-        if (actual && !roles.some((rol) => rol.id === actual)) {
+        if (!actual && usuario?.rol) {
+          const encontrado = roles.find((rol) => rol.nombre === usuario.rol);
+          if (encontrado) {
+            this.formulario.controls.rolId.setValue(encontrado.id);
+          }
+        } else if (actual && !roles.some((rol) => rol.id === actual)) {
           this.formulario.controls.rolId.setValue(actual);
         }
       },

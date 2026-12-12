@@ -19,6 +19,7 @@
  */
 
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
@@ -112,8 +113,13 @@ export class TicketForm implements OnInit {
     prioridadId: ['', Validators.required],
   });
 
+  /** Estado reactivo del formulario para habilitar/deshabilitar el botón de envío. */
+  private readonly estadoFormulario = toSignal(this.form.statusChanges, {
+    initialValue: this.form.status,
+  });
+
   /** `true` si el formulario tiene errores: el botón queda deshabilitado. */
-  protected readonly invalido = computed(() => this.form.invalid);
+  protected readonly invalido = computed(() => this.estadoFormulario() !== 'VALID');
 
   ngOnInit(): void {
     this.cargarCatalogos();

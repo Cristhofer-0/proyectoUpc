@@ -30,6 +30,7 @@ import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiHttpError } from '../../../core/http/api-error';
+import { estadoLabelACodigo } from '../../../core/http/backend-mappers';
 import { Estado } from '../../../shared/models/catalogo';
 import { EstadoTicket, Ticket } from '../../../shared/models/ticket';
 import { Button } from '../../../shared/ui/button/button';
@@ -165,7 +166,7 @@ export class TicketStatus {
 
     this.ticketService
       .cambiarEstado(this.datos.ticketId, {
-        estadoId: this.resolverEstadoId(destino),
+        estado: this.resolverEstadoCodigo(destino),
         ...(comentario ? { comentario } : {}),
       })
       .subscribe({
@@ -186,14 +187,11 @@ export class TicketStatus {
   }
 
   /**
-   * Traduce el nombre del estado destino a su identificador de catálogo.
-   *
-   * Si el catálogo no está disponible, se devuelve el nombre: el backend lo
-   * acepta indistintamente.
+   * Traduce el nombre del estado destino a su código del backend (ej. `EN_ATENCION`).
    */
-  private resolverEstadoId(nombre: EstadoTicket): string {
+  private resolverEstadoCodigo(nombre: EstadoTicket): string {
     const catalogo = this.datos.estados ?? [];
 
-    return catalogo.find((estado) => estado.nombre === nombre)?.id ?? nombre;
+    return catalogo.find((estado) => estado.nombre === nombre)?.codigo ?? estadoLabelACodigo(nombre);
   }
 }

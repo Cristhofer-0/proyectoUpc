@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { APP_CONFIG } from '../../../core/config/app-config';
-import { Indicadores } from '../../../shared/models/indicadores';
+import { BackendIndicadoresDto } from '../../../core/http/backend-mappers';
 import { RangoFechas } from '../../../shared/ui/date-range-filter/date-range-filter';
 import { Dashboard } from './dashboard';
 
@@ -19,22 +19,26 @@ describe('Dashboard', () => {
   let httpMock: HttpTestingController;
   let acceso: DashboardAcceso;
 
-  /** Indicadores de ejemplo que devuelve el backend. */
-  const indicadores: Indicadores = {
+  /** Indicadores de ejemplo que devuelve el backend (`IndicadoresDTO`). */
+  const indicadores: BackendIndicadoresDto = {
+    periodo: { desde: '2026-01-01', hasta: '2026-03-31' },
     totalTickets: 13,
+    sinAsignar: 2,
     porEstado: [
-      { estado: 'Nuevo', total: 2 },
-      { estado: 'Cerrado', total: 3 },
+      { codigo: 'NUEVO', nombre: 'Nuevo', total: 2 },
+      { codigo: 'CERRADO', nombre: 'Cerrado', total: 3 },
     ],
     porPrioridad: [
-      { prioridad: 'Alta', total: 5 },
-      { prioridad: 'Media', total: 8 },
+      { id: 1, nombre: 'Alta', total: 5 },
+      { id: 2, nombre: 'Media', total: 8 },
     ],
-    porTecnico: [{ tecnico: 'L. Torres', total: 9 }],
-    tiempoPromedioPrimeraRespuestaHoras: 1.5,
-    tiempoPromedioResolucionHoras: 26.4,
-    cumplimientoSlaPorcentaje: 84.6,
-    slaVencidoPorcentaje: 15.4,
+    porTecnico: [{ tecnicoId: 1, nombre: 'L. Torres', total: 9, abiertos: 4 }],
+    tiempoPromedioPrimeraRespuestaMin: 90,
+    tiempoPromedioResolucionMin: 1584,
+    sla: {
+      respuesta: { porcentajeCumplimiento: 90, porcentajeVencimiento: 10 },
+      resolucion: { porcentajeCumplimiento: 84.6, porcentajeVencimiento: 15.4 },
+    },
   };
 
   beforeEach(async () => {
@@ -57,31 +61,31 @@ describe('Dashboard', () => {
   function responderTablero(): void {
     httpMock
       .expectOne((peticion) => peticion.url === `${APP_CONFIG.apiUrl}/reportes/indicadores`)
-      .flush({ data: indicadores });
+      .flush(indicadores);
     httpMock
       .expectOne((peticion) => peticion.url === `${APP_CONFIG.apiUrl}/tickets`)
       .flush({
-        data: {
-          content: [
-            {
-              id: 'tkt-1',
-              codigo: 'TKT-0001',
-              titulo: 'Uno',
-              estado: 'Nuevo',
-              prioridad: { id: 'pri-001', nombre: 'Alta' },
-              tecnico: null,
-              solicitante: { id: 'usr-1', nombre: 'M. Quispe' },
-              slaHoras: 4,
-              slaVencido: false,
-              creadoEn: '2026-01-10T08:00:00.000Z',
-              actualizadoEn: '2026-01-10T08:00:00.000Z',
-            },
-          ],
-          page: 0,
-          size: 500,
-          total: 1,
-          totalPages: 1,
-        },
+        content: [
+          {
+            id: 1,
+            codigo: 'TKT-0001',
+            titulo: 'Uno',
+            estado: { codigo: 'NUEVO', nombre: 'Nuevo', color: '#6B7280' },
+            categoria: { id: 1, nombre: 'Hardware' },
+            prioridad: { id: 1, nombre: 'Alta', nivel: 2 },
+            tecnico: null,
+            solicitante: { id: 1, nombre: 'M. Quispe' },
+            creadoEn: '2026-01-10T08:00:00.000Z',
+            actualizadoEn: '2026-01-10T08:00:00.000Z',
+            limiteRespuesta: null,
+            limiteResolucion: null,
+            sla: null,
+          },
+        ],
+        page: 0,
+        size: 100,
+        totalElements: 1,
+        totalPages: 1,
       });
     fixture.detectChanges();
   }

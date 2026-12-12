@@ -239,35 +239,59 @@ export class CatalogAdmin implements OnInit {
 
   /** Guarda el nuevo estado de una categoría y recarga el catálogo. */
   private actualizarCategoria(categoria: Categoria, activo: boolean): void {
-    this.catalogos.actualizarCategoria(categoria.id, { activo }).subscribe({
-      next: () => {
-        this.cargarCategorias();
-        this.confirmar(`Categoría «${categoria.nombre}» ${activo ? 'activada' : 'desactivada'}.`);
-      },
-      error: (err: ApiHttpError) => this.errorOperacion.set(err.message),
-    });
+    this.catalogos
+      .actualizarCategoria(categoria.id, {
+        nombre: categoria.nombre,
+        descripcion: categoria.descripcion,
+        activo,
+      })
+      .subscribe({
+        next: () => {
+          this.cargarCategorias();
+          this.confirmar(`Categoría «${categoria.nombre}» ${activo ? 'activada' : 'desactivada'}.`);
+        },
+        error: (err: ApiHttpError) => this.errorOperacion.set(err.message),
+      });
   }
 
   /** Guarda el nuevo estado de una prioridad y recarga el catálogo. */
   private actualizarPrioridad(prioridad: Prioridad, activo: boolean): void {
-    this.catalogos.actualizarPrioridad(prioridad.id, { activo }).subscribe({
-      next: () => {
-        this.cargarPrioridades();
-        this.confirmar(`Prioridad «${prioridad.nombre}» ${activo ? 'activada' : 'desactivada'}.`);
-      },
-      error: (err: ApiHttpError) => this.errorOperacion.set(err.message),
-    });
+    this.catalogos
+      .actualizarPrioridad(prioridad.id, {
+        nombre: prioridad.nombre,
+        descripcion: prioridad.descripcion,
+        slaHoras: prioridad.slaHoras,
+        nivel: prioridad.nivel,
+        tiempoRespuestaMin: prioridad.tiempoRespuestaMin,
+        tiempoResolucionMin: prioridad.tiempoResolucionMin,
+        activo,
+      })
+      .subscribe({
+        next: () => {
+          this.cargarPrioridades();
+          this.confirmar(`Prioridad «${prioridad.nombre}» ${activo ? 'activada' : 'desactivada'}.`);
+        },
+        error: (err: ApiHttpError) => this.errorOperacion.set(err.message),
+      });
   }
 
   /** Guarda el nuevo estado de un estado del flujo y recarga el catálogo. */
   private actualizarEstado(estado: Estado, activo: boolean): void {
-    this.catalogos.actualizarEstado(estado.id, { activo }).subscribe({
-      next: () => {
-        this.cargarEstados();
-        this.confirmar(`Estado «${estado.nombre}» ${activo ? 'activado' : 'desactivado'}.`);
-      },
-      error: (err: ApiHttpError) => this.errorOperacion.set(err.message),
-    });
+    this.catalogos
+      .actualizarEstado(estado.id, {
+        nombre: estado.nombre,
+        descripcion: estado.descripcion,
+        color: estado.color,
+        orden: estado.orden,
+        activo,
+      })
+      .subscribe({
+        next: () => {
+          this.cargarEstados();
+          this.confirmar(`Estado «${estado.nombre}» ${activo ? 'activado' : 'desactivado'}.`);
+        },
+        error: (err: ApiHttpError) => this.errorOperacion.set(err.message),
+      });
   }
 
   /* --- Confirmación ----------------------------------------------------- */

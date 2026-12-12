@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { APP_CONFIG } from '../../../core/config/app-config';
+import { BackendUsuarioDto } from '../../../core/http/backend-mappers';
 import { Usuario } from '../../../shared/models/usuario';
 import { UserAdmin } from './user-admin';
 import { UsuarioDialog } from './usuario-dialog';
@@ -23,25 +24,23 @@ describe('UserAdmin', () => {
   let httpMock: HttpTestingController;
   let acceso: UserAdminAcceso;
 
-  /** Usuarios de ejemplo que devuelve el servidor. */
-  const usuarios: Usuario[] = [
+  /** Usuarios de ejemplo que devuelve el servidor (`UsuarioDTO`). */
+  const usuarios: BackendUsuarioDto[] = [
     {
-      id: 'usr-1',
+      id: 1,
       nombres: 'María',
       apellidos: 'Quispe Rojas',
-      correo: 'solicitante@upc.edu.pe',
+      email: 'solicitante@upc.edu.pe',
       rol: 'SOLICITANTE',
-      rolId: 'rol-001',
       activo: true,
       fechaCreacion: '2026-02-02T08:00:00.000Z',
     },
     {
-      id: 'usr-2',
+      id: 2,
       nombres: 'Carlos',
       apellidos: 'Mendoza Paz',
-      correo: 'admin@upc.edu.pe',
+      email: 'admin@upc.edu.pe',
       rol: 'ADMINISTRADOR',
-      rolId: 'rol-004',
       activo: false,
       fechaCreacion: '2026-02-02T08:00:00.000Z',
     },
@@ -63,9 +62,15 @@ describe('UserAdmin', () => {
     httpMock = TestBed.inject(HttpTestingController);
   });
 
-  /** Responde a la petición del directorio de usuarios. */
-  function responderUsuarios(lista: Usuario[] = usuarios): void {
-    httpMock.expectOne(`${APP_CONFIG.apiUrl}/usuarios`).flush({ data: lista });
+  /** Responde a la petición del directorio de usuarios (`PaginaResultado`). */
+  function responderUsuarios(lista: BackendUsuarioDto[] = usuarios): void {
+    httpMock.expectOne((r) => r.url === `${APP_CONFIG.apiUrl}/usuarios`).flush({
+      content: lista,
+      page: 0,
+      size: 100,
+      totalElements: lista.length,
+      totalPages: lista.length > 0 ? 1 : 0,
+    });
     fixture.detectChanges();
   }
 
@@ -76,7 +81,7 @@ describe('UserAdmin', () => {
   it('pide el directorio de usuarios al backend al iniciar', () => {
     fixture.detectChanges();
 
-    httpMock.expectOne(`${APP_CONFIG.apiUrl}/usuarios`);
+    httpMock.expectOne((r) => r.url === `${APP_CONFIG.apiUrl}/usuarios`);
   });
 
   it('muestra el estado de carga mientras consulta', () => {
@@ -108,7 +113,7 @@ describe('UserAdmin', () => {
   it('muestra el estado de error cuando la consulta falla', () => {
     fixture.detectChanges();
 
-    httpMock.expectOne(`${APP_CONFIG.apiUrl}/usuarios`).flush(
+    httpMock.expectOne((r) => r.url === `${APP_CONFIG.apiUrl}/usuarios`).flush(
       { status: 500, message: 'El servidor falló' },
       { status: 500, statusText: 'Internal Server Error' },
     );
@@ -134,15 +139,12 @@ describe('UserAdmin', () => {
 
     desactivar?.click();
 
-    const peticion = httpMock.expectOne(`${APP_CONFIG.apiUrl}/usuarios/usr-1`);
+    const peticion = httpMock.expectOne(`${APP_CONFIG.apiUrl}/usuarios/1`);
     expect(peticion.request.method).toBe('PUT');
     expect(peticion.request.body).toEqual({ activo: false });
 
-    peticion.flush({ data: { ...usuarios[0], activo: false } });
-    httpMock.expectOne(`${APP_CONFIG.apiUrl}/usuarios`).flush({
-      data: [{ ...usuarios[0], activo: false }, usuarios[1]],
-    });
-    fixture.detectChanges();
+    peticion.flush({ ...usuarios[0], activo: false });
+    responderUsuarios([{ ...usuarios[0], activo: false }, usuarios[1]]);
 
     expect(acceso.usuariosListado()).toHaveLength(2);
   });
@@ -163,7 +165,7 @@ describe('UserAdmin', () => {
 
     desactivar?.click();
 
-    httpMock.expectNone(`${APP_CONFIG.apiUrl}/usuarios/usr-1`);
+    httpMock.expectNone(`${APP_CONFIG.apiUrl}/usuarios/1`);
   });
 
   it('vuelve a pedir el directorio al servidor tras guardar en el diálogo', () => {
@@ -171,12 +173,20 @@ describe('UserAdmin', () => {
     responderUsuarios();
 
     const nuevo: Usuario = {
-      id: 'usr-9',
+      id: '9',
       nombres: 'Ana',
       apellidos: 'Ríos Salazar',
       correo: 'ana@upc.edu.pe',
       rol: 'TECNICO',
-      rolId: 'rol-002',
+      rolId: '2',
+      activo: true,
+    };
+    const nuevoBackend: BackendUsuarioDto = {
+      id: 9,
+      nombres: 'Ana',
+      apellidos: 'Ríos Salazar',
+      email: 'ana@upc.edu.pe',
+      rol: 'TECNICO',
       activo: true,
     };
     // `MatDialogModule` aporta el `MatDialog` al injector del propio
@@ -191,8 +201,7 @@ describe('UserAdmin', () => {
     acceso.abrirDialogo();
     fixture.detectChanges();
 
-    httpMock.expectOne(`${APP_CONFIG.apiUrl}/usuarios`).flush({ data: [...usuarios, nuevo] });
-    fixture.detectChanges();
+    responderUsuarios([...usuarios, nuevoBackend]);
 
     expect(espia).toHaveBeenCalled();
     expect(acceso.usuariosListado()).toHaveLength(3);

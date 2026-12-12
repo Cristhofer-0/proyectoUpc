@@ -1,13 +1,18 @@
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { ApiService } from '../../../core/http/api-service';
+import {
+  BackendCategoriaDto,
+  BackendEstadoDto,
+  BackendPrioridadDto,
+  mapCategoriaDto,
+  mapEstadoDto,
+  mapPrioridadDto,
+} from '../../../core/http/backend-mappers';
 import { Categoria, Estado, Prioridad } from '../../../shared/models/catalogo';
 
 /**
  * Datos de alta y edición de una **categoría** (HU-008).
- *
- * El mismo tipo sirve para el alta (`POST`) y para la edición (`PUT`): en la
- * edición sólo se envía lo que cambia.
  */
 export interface CategoriaDatos {
   /** Nombre de la categoría. */
@@ -21,7 +26,8 @@ export interface CategoriaDatos {
 /**
  * Datos de alta y edición de una **prioridad** (HU-008).
  *
- * `slaHoras` es el plazo comprometido con el solicitante (CP-010).
+ * `slaHoras` se traduce a `tiempoResolucionMin` y `tiempoRespuestaMin` antes de
+ * enviarse al backend (`PrioridadRequest`).
  */
 export interface PrioridadDatos {
   /** Nombre de la prioridad. */
@@ -32,43 +38,37 @@ export interface PrioridadDatos {
   activo: boolean;
   /** SLA de la prioridad, en horas. */
   slaHoras: number;
+  /** Nivel numérico de prioridad (opcional). */
+  nivel?: number;
+  /** Tiempo máximo de primera respuesta en minutos (opcional). */
+  tiempoRespuestaMin?: number;
+  /** Tiempo máximo de resolución en minutos (opcional). */
+  tiempoResolucionMin?: number;
 }
 
 /**
  * Datos de alta y edición de un **estado** (HU-008).
- *
- * `orden` sitúa el estado en el flujo y `esFinal` indica que no admite
- * transiciones de salida (salvo la reapertura).
  */
 export interface EstadoDatos {
   /** Nombre del estado. */
   nombre: string;
   /** Descripción opcional del significado del estado. */
   descripcion?: string;
+  /** Color hexadecimal opcional para mostrar en la interfaz. */
+  color?: string;
   /** Si el estado está activo. */
   activo: boolean;
   /** Posición del estado dentro del flujo (1, 2, 3…). */
   orden: number;
-  /** Si el estado es final. */
-  esFinal: boolean;
+  /** Si el estado es final (sólo informativo en UI; no se envía en `EstadoRequest`). */
+  esFinal?: boolean;
 }
 
 /**
  * Servicio de los **catálogos administrables** (HU-008, E3-T1).
  *
- * Habla con la API por HTTP normal (`/api/categorias`, `/api/prioridades` y
- * `/api/estados`): no conoce el backend simulado, que es sólo un sustituto
- * de desarrollo. El caché es **siempre** el del servidor: tras crear o
- * desactivar un elemento se vuelve a pedir el catálogo completo, de modo que
- * el formulario de registro de tickets ve la categoría nueva (CP-018).
- *
- * ## Desactivación, no borrado
- *
- * El enunciado pide **desactivar** los elementos del catálogo y no borrarlos:
- * los tickets históricos guardan su categoría y su prioridad, así que
- * borrarlos rompería el histórico. Por eso la única operación de "borrado"
- * es {@link CatalogService.actualizarCategoria} (y sus equivalentes) con
- * `activo: false`.
+ * Consume los endpoints reales de `CategoriaController`, `PrioridadController`
+ * y `EstadoController` (`/api/categorias`, `/api/prioridades`, `/api/estados`).
  */
 @Injectable({ providedIn: 'root' })
 export class CatalogService {
@@ -76,52 +76,157 @@ export class CatalogService {
 
   /* --- Categorías ------------------------------------------------------- */
 
-  /** Lista el catálogo de categorías. */
-  listarCategorias(): Observable<Categoria[]> {
-    return this.api.get<Categoria[]>('/categorias');
+  /** Lista el catálogo de categorías (`GET /api/categorias`). */
+  listarCategorias(soloActivos?: boolean): Observable<Categoria[]> {
+    return this.api
+      .get<BackendCategoriaDto[]>('/categorias', { soloActivos })
+      .pipe(map((items) => items.map(mapCategoriaDto)));
   }
 
-  /** Crea una categoría nueva. */
+  /** Obtiene una categoría (`GET /api/categorias/{id}`). */
+  obtenerCategoria(id: string): Observable<Categoria> {
+    return this.api
+      .get<BackendCategoriaDto>(`/categorias/${id}`)
+      .pipe(map(mapCategoriaDto));
+  }
+
+  /** Crea una categoría nueva (`POST /api/categorias`). */
   crearCategoria(datos: CategoriaDatos): Observable<Categoria> {
-    return this.api.post<Categoria, CategoriaDatos>('/categorias', datos);
+    const body = this.toCategoriaBody(datos);
+    return this.api
+      .post<BackendCategoriaDto, typeof body>('/categorias', body)
+      .pipe(map(mapCategoriaDto));
   }
 
-  /** Actualiza una categoría (editar o activar/desactivar). */
+  /** Actualiza una categoría (`PUT /api/categorias/{id}`). */
   actualizarCategoria(id: string, datos: Partial<CategoriaDatos>): Observable<Categoria> {
-    return this.api.put<Categoria, Partial<CategoriaDatos>>(`/categorias/${id}`, datos);
+    const body = this.toCategoriaBody(datos);
+    return this.api
+      .put<BackendCategoriaDto, typeof body>(`/categorias/${id}`, body)
+      .pipe(map(mapCategoriaDto));
+  }
+
+  /** Da de baja lógica una categoría (`DELETE /api/categorias/{id}`). */
+  desactivarCategoria(id: string): Observable<void> {
+    return this.api.delete<void>(`/categorias/${id}`);
   }
 
   /* --- Prioridades ------------------------------------------------------ */
 
-  /** Lista el catálogo de prioridades. */
-  listarPrioridades(): Observable<Prioridad[]> {
-    return this.api.get<Prioridad[]>('/prioridades');
+  /** Lista el catálogo de prioridades (`GET /api/prioridades`). */
+  listarPrioridades(soloActivos?: boolean): Observable<Prioridad[]> {
+    return this.api
+      .get<BackendPrioridadDto[]>('/prioridades', { soloActivos })
+      .pipe(map((items) => items.map(mapPrioridadDto)));
   }
 
-  /** Crea una prioridad nueva. */
+  /** Obtiene una prioridad (`GET /api/prioridades/{id}`). */
+  obtenerPrioridad(id: string): Observable<Prioridad> {
+    return this.api
+      .get<BackendPrioridadDto>(`/prioridades/${id}`)
+      .pipe(map(mapPrioridadDto));
+  }
+
+  /** Crea una prioridad nueva (`POST /api/prioridades`). */
   crearPrioridad(datos: PrioridadDatos): Observable<Prioridad> {
-    return this.api.post<Prioridad, PrioridadDatos>('/prioridades', datos);
+    const body = this.toPrioridadBody(datos);
+    return this.api
+      .post<BackendPrioridadDto, typeof body>('/prioridades', body)
+      .pipe(map(mapPrioridadDto));
   }
 
-  /** Actualiza una prioridad (editar o activar/desactivar). */
+  /** Actualiza una prioridad (`PUT /api/prioridades/{id}`). */
   actualizarPrioridad(id: string, datos: Partial<PrioridadDatos>): Observable<Prioridad> {
-    return this.api.put<Prioridad, Partial<PrioridadDatos>>(`/prioridades/${id}`, datos);
+    const body = this.toPrioridadBody(datos);
+    return this.api
+      .put<BackendPrioridadDto, typeof body>(`/prioridades/${id}`, body)
+      .pipe(map(mapPrioridadDto));
+  }
+
+  /** Da de baja lógica una prioridad (`DELETE /api/prioridades/{id}`). */
+  desactivarPrioridad(id: string): Observable<void> {
+    return this.api.delete<void>(`/prioridades/${id}`);
   }
 
   /* --- Estados ---------------------------------------------------------- */
 
-  /** Lista el catálogo de estados. */
-  listarEstados(): Observable<Estado[]> {
-    return this.api.get<Estado[]>('/estados');
+  /** Lista el catálogo de estados (`GET /api/estados`). */
+  listarEstados(soloActivos?: boolean): Observable<Estado[]> {
+    return this.api
+      .get<BackendEstadoDto[]>('/estados', { soloActivos })
+      .pipe(map((items) => items.map(mapEstadoDto)));
   }
 
-  /** Crea un estado nuevo. */
+  /** Obtiene un estado (`GET /api/estados/{id}`). */
+  obtenerEstado(id: string): Observable<Estado> {
+    return this.api
+      .get<BackendEstadoDto>(`/estados/${id}`)
+      .pipe(map(mapEstadoDto));
+  }
+
+  /** Crea un estado nuevo (`POST /api/estados`). */
   crearEstado(datos: EstadoDatos): Observable<Estado> {
-    return this.api.post<Estado, EstadoDatos>('/estados', datos);
+    const body = this.toEstadoBody(datos);
+    return this.api
+      .post<BackendEstadoDto, typeof body>('/estados', body)
+      .pipe(map(mapEstadoDto));
   }
 
-  /** Actualiza un estado (editar o activar/desactivar). */
+  /** Actualiza un estado (`PUT /api/estados/{id}`). */
   actualizarEstado(id: string, datos: Partial<EstadoDatos>): Observable<Estado> {
-    return this.api.put<Estado, Partial<EstadoDatos>>(`/estados/${id}`, datos);
+    const body = this.toEstadoBody(datos);
+    return this.api
+      .put<BackendEstadoDto, typeof body>(`/estados/${id}`, body)
+      .pipe(map(mapEstadoDto));
+  }
+
+  /** Da de baja lógica un estado (`DELETE /api/estados/{id}`). */
+  desactivarEstado(id: string): Observable<void> {
+    return this.api.delete<void>(`/estados/${id}`);
+  }
+
+  /* --- Serialización estricta para Jackson (fail-on-unknown-properties) -- */
+
+  private toCategoriaBody(datos: Partial<CategoriaDatos>): Record<string, unknown> {
+    const body: Record<string, unknown> = {};
+    if (datos.nombre !== undefined) body['nombre'] = datos.nombre;
+    if (datos.descripcion !== undefined) body['descripcion'] = datos.descripcion;
+    if (datos.activo !== undefined) body['activo'] = datos.activo;
+    return body;
+  }
+
+  private toPrioridadBody(datos: Partial<PrioridadDatos>): Record<string, unknown> {
+    const body: Record<string, unknown> = {};
+    if (datos.nombre !== undefined) body['nombre'] = datos.nombre;
+    if (datos.nivel !== undefined) {
+      body['nivel'] = datos.nivel;
+    } else if (datos.slaHoras !== undefined) {
+      body['nivel'] = 1;
+    }
+
+    const resolucionMin =
+      datos.tiempoResolucionMin ??
+      (datos.slaHoras !== undefined ? Math.round(datos.slaHoras * 60) : undefined);
+    if (resolucionMin !== undefined) {
+      body['tiempoResolucionMin'] = resolucionMin;
+      body['tiempoRespuestaMin'] =
+        datos.tiempoRespuestaMin ?? Math.max(15, Math.round(resolucionMin / 8));
+    } else if (datos.tiempoRespuestaMin !== undefined) {
+      body['tiempoRespuestaMin'] = datos.tiempoRespuestaMin;
+    }
+
+    if (datos.descripcion !== undefined) body['descripcion'] = datos.descripcion;
+    if (datos.activo !== undefined) body['activo'] = datos.activo;
+    return body;
+  }
+
+  private toEstadoBody(datos: Partial<EstadoDatos>): Record<string, unknown> {
+    const body: Record<string, unknown> = {};
+    if (datos.nombre !== undefined) body['nombre'] = datos.nombre;
+    if (datos.descripcion !== undefined) body['descripcion'] = datos.descripcion;
+    if (datos.color !== undefined) body['color'] = datos.color;
+    if (datos.orden !== undefined) body['orden'] = datos.orden;
+    if (datos.activo !== undefined) body['activo'] = datos.activo;
+    return body;
   }
 }

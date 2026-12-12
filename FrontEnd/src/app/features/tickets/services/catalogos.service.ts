@@ -11,31 +11,45 @@
  */
 
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { ApiService } from '../../../core/http/api-service';
+import {
+  BackendCategoriaDto,
+  BackendEstadoDto,
+  BackendPrioridadDto,
+  mapCategoriaDto,
+  mapEstadoDto,
+  mapPrioridadDto,
+} from '../../../core/http/backend-mappers';
 import { Categoria, Estado, Prioridad } from '../../../shared/models/catalogo';
 
 /**
  * Servicio de catálogos (HU-008, sólo lectura).
  *
- * Los tres listados son de consulta simple: no llevan filtros ni paginación.
+ * Los tres listados son de consulta simple: admiten opcionalmente `soloActivos`.
  */
 @Injectable({ providedIn: 'root' })
 export class CatalogosService {
   private readonly api = inject(ApiService);
 
   /** Catálogo de categorías (`GET /api/categorias`). */
-  categorias(): Observable<Categoria[]> {
-    return this.api.get<Categoria[]>('/categorias');
+  categorias(soloActivos?: boolean): Observable<Categoria[]> {
+    return this.api
+      .get<BackendCategoriaDto[]>('/categorias', { soloActivos })
+      .pipe(map((items) => items.map(mapCategoriaDto)));
   }
 
   /** Catálogo de prioridades con su SLA (`GET /api/prioridades`). */
-  prioridades(): Observable<Prioridad[]> {
-    return this.api.get<Prioridad[]>('/prioridades');
+  prioridades(soloActivos?: boolean): Observable<Prioridad[]> {
+    return this.api
+      .get<BackendPrioridadDto[]>('/prioridades', { soloActivos })
+      .pipe(map((items) => items.map(mapPrioridadDto)));
   }
 
   /** Catálogo de estados del ciclo de vida (`GET /api/estados`). */
-  estados(): Observable<Estado[]> {
-    return this.api.get<Estado[]>('/estados');
+  estados(soloActivos?: boolean): Observable<Estado[]> {
+    return this.api
+      .get<BackendEstadoDto[]>('/estados', { soloActivos })
+      .pipe(map((items) => items.map(mapEstadoDto)));
   }
 }

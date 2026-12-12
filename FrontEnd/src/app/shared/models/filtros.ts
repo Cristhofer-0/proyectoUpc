@@ -20,8 +20,16 @@ export interface FiltrosTicket {
   estado?: EstadoTicket;
   /** Filtra por identificador de la prioridad del catálogo. */
   prioridad?: string;
+  /** Filtra por identificador de la categoría del catálogo. */
+  categoriaId?: string;
   /** Filtra por identificador del técnico responsable. */
   tecnicoId?: string;
+  /** Texto libre para buscar por código o título. */
+  q?: string;
+  /** Filtra tickets sin técnico asignado. */
+  sinAsignar?: boolean;
+  /** Filtra tickets con SLA vencido. */
+  vencido?: boolean;
   /**
    * Fecha inicial del rango de búsqueda (ISO-8601, `YYYY-MM-DD`).
    *

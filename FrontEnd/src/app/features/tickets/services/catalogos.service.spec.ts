@@ -31,32 +31,56 @@ describe('CatalogosService', () => {
 
     expect(req.request.method).toBe('GET');
 
-    req.flush({ data: [{ id: 'cat-001', nombre: 'Hardware', activo: true }] });
+    req.flush([{ id: 1, nombre: 'Hardware', descripcion: 'Equipos', activo: true }]);
 
+    expect(categorias?.[0].id).toBe('1');
     expect(categorias?.[0].nombre).toBe('Hardware');
   });
 
-  it('lista las prioridades con su SLA', () => {
+  it('lista las prioridades y convierte tiempoResolucionMin a slaHoras', () => {
     let prioridades: Prioridad[] | undefined;
 
     service.prioridades().subscribe((resultado) => (prioridades = resultado));
 
-    httpMock.expectOne(`${base}/prioridades`).flush({
-      data: [{ id: 'pri-001', nombre: 'Alta', activo: true, slaHoras: 4 }],
-    });
+    httpMock.expectOne(`${base}/prioridades`).flush([
+      {
+        id: 2,
+        nombre: 'Alta',
+        nivel: 2,
+        tiempoRespuestaMin: 60,
+        tiempoResolucionMin: 480,
+        descripcion: 'Sin alternativa',
+        activo: true,
+      },
+    ]);
 
-    expect(prioridades?.[0].slaHoras).toBe(4);
+    expect(prioridades?.[0].id).toBe('2');
+    expect(prioridades?.[0].slaHoras).toBe(8);
   });
 
-  it('lista los estados del ciclo de vida', () => {
+  it('lista los estados del ciclo de vida y normaliza el nombre canónico', () => {
     let estados: Estado[] | undefined;
 
     service.estados().subscribe((resultado) => (estados = resultado));
 
-    httpMock.expectOne(`${base}/estados`).flush({
-      data: [{ id: 'est-001', nombre: 'Nuevo', activo: true, orden: 1, esFinal: false }],
-    });
+    httpMock.expectOne(`${base}/estados`).flush([
+      {
+        id: 2,
+        codigo: 'EN_ANALISIS',
+        nombre: 'En analisis',
+        descripcion: 'Analizando',
+        color: '#2563EB',
+        orden: 2,
+        esInicial: false,
+        esFinal: false,
+        pausaSla: false,
+        esSistema: true,
+        activo: true,
+      },
+    ]);
 
-    expect(estados?.[0].nombre).toBe('Nuevo');
+    expect(estados?.[0].id).toBe('2');
+    expect(estados?.[0].codigo).toBe('EN_ANALISIS');
+    expect(estados?.[0].nombre).toBe('En análisis');
   });
 });

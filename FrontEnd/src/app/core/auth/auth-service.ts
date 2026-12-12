@@ -1,10 +1,16 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { map, Observable, tap } from 'rxjs';
 import { RolNombre } from '../../shared/models/usuario';
 import { APP_CONFIG } from '../config/app-config';
 import { ApiService } from '../http/api-service';
-import { AuthSession, LoginCredentials } from '../models/auth';
+import {
+  BackendSesionDto,
+  BackendUsuarioSesionDto,
+  mapSesionDto,
+  mapUsuarioSesionDto,
+} from '../http/backend-mappers';
+import { Auth, AuthSession, CodigoPermiso, LoginCredentials } from '../models/auth';
 
 /**
  * Sesión del usuario: login, logout, token JWT, usuario y roles.
@@ -38,11 +44,31 @@ export class AuthService {
   /** Roles del usuario de la sesión actual; lista vacía si no hay sesión. */
   readonly roles = computed<RolNombre[]>(() => this.session()?.user.roles ?? []);
 
-  /** Inicia sesión y persiste token, usuario y roles. */
+  /** Permisos granulares del usuario de la sesión actual; lista vacía si no hay sesión. */
+  readonly permisos = computed<CodigoPermiso[]>(() => this.session()?.user.permisos ?? []);
+
+  /** Inicia sesión contra `POST /api/auth/login` y persiste token, usuario, rol y permisos. */
   login(credentials: LoginCredentials): Observable<AuthSession> {
-    return this.api
-      .post<AuthSession, LoginCredentials>('/auth/login', credentials)
-      .pipe(tap((session) => this.store(session)));
+    return this.api.post<BackendSesionDto, LoginCredentials>('/auth/login', credentials).pipe(
+      map(mapSesionDto),
+      tap((session) => this.store(session)),
+    );
+  }
+
+  /**
+   * Consulta el usuario autenticado actual en `GET /api/auth/me` y actualiza
+   * el perfil, rol y permisos en la sesión almacenada.
+   */
+  me(): Observable<Auth> {
+    return this.api.get<BackendUsuarioSesionDto>('/auth/me').pipe(
+      map(mapUsuarioSesionDto),
+      tap((user) => {
+        const current = this.session() ?? this.restoreSession();
+        if (current) {
+          this.store({ ...current, user });
+        }
+      }),
+    );
   }
 
   /**
@@ -65,6 +91,12 @@ export class AuthService {
   hasRole(...roles: RolNombre[]): boolean {
     const actuales = this.roles().map((rol) => rol.toUpperCase());
     return roles.some((rol) => actuales.includes(rol.toUpperCase()));
+  }
+
+  /** Indica si el usuario tiene **alguno** de los permisos granulares indicados. */
+  hasPermission(...permisos: CodigoPermiso[]): boolean {
+    const actuales = this.permisos();
+    return permisos.some((permiso) => actuales.includes(permiso));
   }
 
   /** Guarda la sesión en memoria y en `localStorage`. */

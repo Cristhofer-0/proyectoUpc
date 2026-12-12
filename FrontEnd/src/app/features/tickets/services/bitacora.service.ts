@@ -11,8 +11,9 @@
  */
 
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { ApiService } from '../../../core/http/api-service';
+import { BackendBitacoraDto, mapBitacoraDto } from '../../../core/http/backend-mappers';
 import { Bitacora, ImagenBitacora, TipoBitacora } from '../../../shared/models/bitacora';
 
 /**
@@ -49,7 +50,9 @@ export class BitacoraService {
    *          cronológico; la interfaz vuelve a ordenarlas para garantizarlo).
    */
   listar(ticketId: string): Observable<Bitacora[]> {
-    return this.api.get<Bitacora[]>(`/tickets/${ticketId}/bitacora`);
+    return this.api
+      .get<BackendBitacoraDto[]>(`/tickets/${ticketId}/bitacora`)
+      .pipe(map((items) => items.map(mapBitacoraDto)));
   }
 
   /**
@@ -59,6 +62,12 @@ export class BitacoraService {
    * @param registro Comentario y tipo de la intervención.
    */
   registrar(ticketId: string, registro: BitacoraRegistro): Observable<Bitacora> {
-    return this.api.post<Bitacora, BitacoraRegistro>(`/tickets/${ticketId}/bitacora`, registro);
+    const body = {
+      tipo: registro.tipo,
+      comentario: registro.comentario,
+    };
+    return this.api
+      .post<BackendBitacoraDto, typeof body>(`/tickets/${ticketId}/bitacora`, body)
+      .pipe(map(mapBitacoraDto));
   }
 }

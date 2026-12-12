@@ -9,8 +9,6 @@ describe('UserService', () => {
   let httpMock: HttpTestingController;
 
   beforeEach(() => {
-    // El reinicio explícito deja la prueba independiente del orden en que el
-    // runner ejecute los ficheros de prueba.
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -21,22 +19,44 @@ describe('UserService', () => {
 
   afterEach(() => httpMock.verify());
 
-  it('lista el directorio de usuarios', () => {
-    service.listarUsuarios().subscribe();
+  it('lista el directorio de usuarios desde PaginaResultado', () => {
+    let correos: string[] = [];
 
-    const req = httpMock.expectOne(`${APP_CONFIG.apiUrl}/usuarios`);
+    service.listarUsuarios().subscribe((usuarios) => {
+      correos = usuarios.map((u) => u.correo);
+    });
+
+    const req = httpMock.expectOne((r) => r.url === `${APP_CONFIG.apiUrl}/usuarios`);
     expect(req.request.method).toBe('GET');
-    req.flush({ data: [] });
+    expect(req.request.params.get('size')).toBe('100');
+    req.flush({
+      content: [
+        {
+          id: 1,
+          nombres: 'Ana',
+          apellidos: 'Ríos',
+          email: 'ana@upc.edu.pe',
+          rol: 'TECNICO',
+          activo: true,
+        },
+      ],
+      page: 0,
+      size: 100,
+      totalElements: 1,
+      totalPages: 1,
+    });
+
+    expect(correos).toEqual(['ana@upc.edu.pe']);
   });
 
-  it('crea un usuario con su rol y su contraseña', () => {
+  it('crea un usuario enviando rolId numérico', () => {
     service
       .crearUsuario({
         nombres: 'Ana',
         apellidos: 'Ríos',
         correo: 'ana@upc.edu.pe',
         password: 'Password123!',
-        rolId: 'rol-002',
+        rolId: '2',
         activo: true,
       })
       .subscribe();
@@ -48,30 +68,61 @@ describe('UserService', () => {
       apellidos: 'Ríos',
       correo: 'ana@upc.edu.pe',
       password: 'Password123!',
-      rolId: 'rol-002',
+      rolId: 2,
       activo: true,
     });
-    req.flush({ data: { id: 'usr-9' } });
+    req.flush({
+      id: 9,
+      nombres: 'Ana',
+      apellidos: 'Ríos',
+      email: 'ana@upc.edu.pe',
+      rol: 'TECNICO',
+      activo: true,
+    });
   });
 
   it('actualiza un usuario', () => {
-    service.actualizarUsuario('usr-1', { activo: false }).subscribe();
+    service.actualizarUsuario('1', { activo: false }).subscribe();
 
-    const req = httpMock.expectOne(`${APP_CONFIG.apiUrl}/usuarios/usr-1`);
+    const req = httpMock.expectOne(`${APP_CONFIG.apiUrl}/usuarios/1`);
     expect(req.request.method).toBe('PUT');
     expect(req.request.body).toEqual({ activo: false });
-    req.flush({ data: { id: 'usr-1' } });
+    req.flush({
+      id: 1,
+      nombres: 'Ana',
+      apellidos: 'Ríos',
+      email: 'ana@upc.edu.pe',
+      rol: 'TECNICO',
+      activo: false,
+    });
   });
 
-  it('lista el catálogo de roles', () => {
-    service.listarRoles().subscribe();
+  it('desactiva un usuario mediante DELETE', () => {
+    service.desactivarUsuario('1').subscribe();
 
-    const req = httpMock.expectOne(`${APP_CONFIG.apiUrl}/roles`);
+    const req = httpMock.expectOne(`${APP_CONFIG.apiUrl}/usuarios/1`);
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('lista el catálogo de roles desde GET /api/usuarios/roles', () => {
+    let nombres: string[] = [];
+
+    service.listarRoles().subscribe((roles) => {
+      nombres = roles.map((r) => r.nombre);
+    });
+
+    const req = httpMock.expectOne(`${APP_CONFIG.apiUrl}/usuarios/roles`);
     expect(req.request.method).toBe('GET');
-    req.flush({ data: [] });
+    req.flush([
+      { id: 1, codigo: 'SOLICITANTE', nombre: 'Solicitante', descripcion: 'Registra tickets' },
+      { id: 2, codigo: 'TECNICO', nombre: 'Tecnico', descripcion: 'Atiende tickets' },
+    ]);
+
+    expect(nombres).toEqual(['SOLICITANTE', 'TECNICO']);
   });
 
-  it('normaliza a ApiHttpError el 409 de correo duplicado', () => {
+  it('normaliza a ApiHttpError el 409 de correo duplicado con errors en array', () => {
     let mensaje = '';
     let errores: Record<string, string> = {};
 
@@ -81,7 +132,7 @@ describe('UserService', () => {
         apellidos: 'Ríos',
         correo: 'ana@upc.edu.pe',
         password: 'Password123!',
-        rolId: 'rol-002',
+        rolId: '2',
         activo: true,
       })
       .subscribe({
@@ -94,8 +145,9 @@ describe('UserService', () => {
     httpMock.expectOne(`${APP_CONFIG.apiUrl}/usuarios`).flush(
       {
         status: 409,
+        code: 'CORREO_DUPLICADO',
         message: 'Ya existe un usuario registrado con el correo ana@upc.edu.pe.',
-        errors: { correo: 'Este correo ya está registrado.' },
+        errors: [{ campo: 'correo', mensaje: 'Este correo ya está registrado.' }],
       },
       { status: 409, statusText: 'Conflict' },
     );

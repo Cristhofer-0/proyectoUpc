@@ -9,8 +9,6 @@ describe('CatalogService', () => {
   let httpMock: HttpTestingController;
 
   beforeEach(() => {
-    // El reinicio explícito deja la prueba independiente del orden en que el
-    // runner ejecute los ficheros de prueba.
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -26,7 +24,7 @@ describe('CatalogService', () => {
 
     const req = httpMock.expectOne(`${APP_CONFIG.apiUrl}/categorias`);
     expect(req.request.method).toBe('GET');
-    req.flush({ data: [] });
+    req.flush([]);
   });
 
   it('crea una categoría', () => {
@@ -35,55 +33,49 @@ describe('CatalogService', () => {
     const req = httpMock.expectOne(`${APP_CONFIG.apiUrl}/categorias`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ nombre: 'Accesos', activo: true });
-    req.flush({ data: { id: 'cat-9', nombre: 'Accesos', activo: true } });
+    req.flush({ id: 9, nombre: 'Accesos', descripcion: null, activo: true });
   });
 
-  it('actualiza una categoría', () => {
-    service.actualizarCategoria('cat-1', { activo: false }).subscribe();
+  it('desactiva una categoría mediante DELETE', () => {
+    service.desactivarCategoria('1').subscribe();
 
-    const req = httpMock.expectOne(`${APP_CONFIG.apiUrl}/categorias/cat-1`);
-    expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual({ activo: false });
-    req.flush({ data: { id: 'cat-1', nombre: 'Hardware', activo: false } });
+    const req = httpMock.expectOne(`${APP_CONFIG.apiUrl}/categorias/1`);
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null, { status: 204, statusText: 'No Content' });
   });
 
-  it('lista las prioridades', () => {
-    service.listarPrioridades().subscribe();
+  it('crea una prioridad enviando tiempoResolucionMin y tiempoRespuestaMin (sin slaHoras)', () => {
+    let slaHoras: number | undefined;
 
-    const req = httpMock.expectOne(`${APP_CONFIG.apiUrl}/prioridades`);
-    expect(req.request.method).toBe('GET');
-    req.flush({ data: [] });
-  });
-
-  it('crea una prioridad con su SLA', () => {
     service
-      .crearPrioridad({ nombre: 'Urgente', activo: true, slaHoras: 2 })
-      .subscribe();
+      .crearPrioridad({ nombre: 'Urgente', activo: true, slaHoras: 4 })
+      .subscribe((prioridad) => (slaHoras = prioridad.slaHoras));
 
     const req = httpMock.expectOne(`${APP_CONFIG.apiUrl}/prioridades`);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ nombre: 'Urgente', activo: true, slaHoras: 2 });
-    req.flush({ data: { id: 'pri-9', nombre: 'Urgente', activo: true, slaHoras: 2 } });
+    expect(req.request.body).toEqual({
+      nombre: 'Urgente',
+      nivel: 1,
+      tiempoResolucionMin: 240,
+      tiempoRespuestaMin: 30,
+      activo: true,
+    });
+    expect('slaHoras' in req.request.body).toBe(false);
+
+    req.flush({
+      id: 9,
+      nombre: 'Urgente',
+      nivel: 1,
+      tiempoRespuestaMin: 30,
+      tiempoResolucionMin: 240,
+      descripcion: null,
+      activo: true,
+    });
+
+    expect(slaHoras).toBe(4);
   });
 
-  it('actualiza una prioridad', () => {
-    service.actualizarPrioridad('pri-1', { slaHoras: 6 }).subscribe();
-
-    const req = httpMock.expectOne(`${APP_CONFIG.apiUrl}/prioridades/pri-1`);
-    expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual({ slaHoras: 6 });
-    req.flush({ data: { id: 'pri-1', nombre: 'Alta', activo: true, slaHoras: 6 } });
-  });
-
-  it('lista los estados', () => {
-    service.listarEstados().subscribe();
-
-    const req = httpMock.expectOne(`${APP_CONFIG.apiUrl}/estados`);
-    expect(req.request.method).toBe('GET');
-    req.flush({ data: [] });
-  });
-
-  it('crea un estado con su orden y su marca de final', () => {
+  it('crea un estado sin enviar esFinal (no admitido por EstadoRequest)', () => {
     service
       .crearEstado({ nombre: 'Archivado', activo: true, orden: 8, esFinal: true })
       .subscribe();
@@ -94,18 +86,22 @@ describe('CatalogService', () => {
       nombre: 'Archivado',
       activo: true,
       orden: 8,
-      esFinal: true,
     });
-    req.flush({ data: { id: 'est-9', nombre: 'Archivado', activo: true, orden: 8, esFinal: true } });
-  });
+    expect('esFinal' in req.request.body).toBe(false);
 
-  it('actualiza un estado', () => {
-    service.actualizarEstado('est-1', { orden: 3 }).subscribe();
-
-    const req = httpMock.expectOne(`${APP_CONFIG.apiUrl}/estados/est-1`);
-    expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual({ orden: 3 });
-    req.flush({ data: { id: 'est-1', nombre: 'Nuevo', activo: true, orden: 3, esFinal: false } });
+    req.flush({
+      id: 9,
+      codigo: 'ARCHIVADO',
+      nombre: 'Archivado',
+      descripcion: null,
+      color: null,
+      orden: 8,
+      esInicial: false,
+      esFinal: false,
+      pausaSla: false,
+      esSistema: false,
+      activo: true,
+    });
   });
 
   it('devuelve la categoría creada al leer el catálogo de nuevo (CP-018)', () => {
@@ -116,22 +112,20 @@ describe('CatalogService', () => {
     });
 
     httpMock.expectOne(`${APP_CONFIG.apiUrl}/categorias`).flush({
-      data: { id: 'cat-9', nombre: 'Accesos', activo: true },
+      id: 9,
+      nombre: 'Accesos',
+      descripcion: null,
+      activo: true,
     });
 
-    // El catálogo se vuelve a pedir al servidor: la categoría nueva tiene que
-    // venir en la respuesta, porque el formulario de registro de tickets
-    // consume ese mismo listado (CP-018).
     service.listarCategorias().subscribe((categorias) => {
       creadas = [...creadas, ...categorias.map((categoria) => categoria.nombre)];
     });
 
-    httpMock.expectOne(`${APP_CONFIG.apiUrl}/categorias`).flush({
-      data: [
-        { id: 'cat-1', nombre: 'Hardware', activo: true },
-        { id: 'cat-9', nombre: 'Accesos', activo: true },
-      ],
-    });
+    httpMock.expectOne(`${APP_CONFIG.apiUrl}/categorias`).flush([
+      { id: 1, nombre: 'Hardware', descripcion: null, activo: true },
+      { id: 9, nombre: 'Accesos', descripcion: null, activo: true },
+    ]);
 
     expect(creadas).toEqual(['Accesos', 'Hardware', 'Accesos']);
   });

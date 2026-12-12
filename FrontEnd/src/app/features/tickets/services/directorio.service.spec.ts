@@ -11,15 +11,6 @@ describe('DirectorioService', () => {
 
   const base = APP_CONFIG.apiUrl;
 
-  const tecnico: Usuario = {
-    id: 'usr-002',
-    nombres: 'Luis',
-    apellidos: 'Torres Vega',
-    correo: 'tecnico@upc.edu.pe',
-    rol: 'TECNICO',
-    activo: true,
-  };
-
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -31,7 +22,7 @@ describe('DirectorioService', () => {
 
   afterEach(() => httpMock.verify());
 
-  it('lista todos los usuarios cuando no se filtra por rol', () => {
+  it('lista todos los usuarios desde GET /api/usuarios paginado cuando no se filtra por rol', () => {
     let usuarios: Usuario[] | undefined;
 
     service.usuarios().subscribe((resultado) => (usuarios = resultado));
@@ -39,19 +30,49 @@ describe('DirectorioService', () => {
     const req = httpMock.expectOne((r) => r.url === `${base}/usuarios`);
 
     expect(req.request.params.has('rol')).toBe(false);
+    expect(req.request.params.get('size')).toBe('100');
 
-    req.flush({ data: [tecnico] });
+    req.flush({
+      content: [
+        {
+          id: 2,
+          nombres: 'Luis',
+          apellidos: 'Torres Vega',
+          email: 'tecnico@upc.edu.pe',
+          rol: 'TECNICO',
+          activo: true,
+        },
+      ],
+      page: 0,
+      size: 100,
+      totalElements: 1,
+      totalPages: 1,
+    });
 
     expect(usuarios).toHaveLength(1);
+    expect(usuarios?.[0].correo).toBe('tecnico@upc.edu.pe');
   });
 
-  it('filtra por rol cuando se indica', () => {
-    service.usuarios('TECNICO').subscribe();
+  it('usa GET /api/usuarios/tecnicos cuando se filtra por TECNICO', () => {
+    let tecnicos: Usuario[] | undefined;
 
-    const req = httpMock.expectOne((r) => r.url === `${base}/usuarios`);
+    service.usuarios('TECNICO').subscribe((resultado) => (tecnicos = resultado));
 
-    expect(req.request.params.get('rol')).toBe('TECNICO');
+    const req = httpMock.expectOne(`${base}/usuarios/tecnicos`);
+    expect(req.request.method).toBe('GET');
 
-    req.flush({ data: [tecnico] });
+    req.flush([
+      {
+        id: 2,
+        nombreCompleto: 'Luis Torres Vega',
+        email: 'tecnico@upc.edu.pe',
+        rol: 'TECNICO',
+        activo: true,
+      },
+    ]);
+
+    expect(tecnicos).toHaveLength(1);
+    expect(tecnicos?.[0].nombres).toBe('Luis');
+    expect(tecnicos?.[0].apellidos).toBe('Torres Vega');
   });
 });

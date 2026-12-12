@@ -23,11 +23,22 @@
  */
 
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { ApiService } from '../../../core/http/api-service';
+import {
+  BackendPaginaResultado,
+  BackendTicketDetalleDto,
+  BackendTicketResumenDto,
+  estadoCodigoALabel,
+  estadoLabelACodigo,
+  mapPaginaResultado,
+  mapTicketCreadoDto,
+  mapTicketDetalleDto,
+  mapTicketResumenDto,
+} from '../../../core/http/backend-mappers';
 import { FiltrosTicket } from '../../../shared/models/filtros';
 import { Pagina } from '../../../shared/models/paginacion';
-import { Ticket, TicketCreado, TicketResumen } from '../../../shared/models/ticket';
+import { EstadoTicket, Ticket, TicketCreado, TicketResumen } from '../../../shared/models/ticket';
 
 /**
  * Cuerpo del alta de un ticket (HU-002).
@@ -57,13 +68,11 @@ export interface TicketRegistro {
  */
 export interface CambioEstadoRequest {
   /**
-   * Estado destino.
-   *
-   * Acepta el identificador del catálogo de estados o su nombre: el detalle
-   * del ticket sólo expone los **nombres** en `transicionesPermitidas`, así que
-   * el nombre es el dato que siempre está disponible.
+   * Código o etiqueta del estado destino (ej. `EN_ANALISIS` o `En análisis`).
    */
-  estadoId: string;
+  estado?: string;
+  /** Alias heredado aceptado por los diálogos existentes. */
+  estadoId?: string;
   /** Comentario opcional que se anexa a la bitácora del ticket. */
   comentario?: string;
 }
@@ -86,16 +95,22 @@ export class TicketService {
    * @returns La página de tickets que devuelve el servidor.
    */
   listar(filtros: FiltrosTicket = {}): Observable<Pagina<TicketResumen>> {
-    return this.api.get<Pagina<TicketResumen>>('/tickets', {
-      estado: filtros.estado,
-      prioridad: filtros.prioridad,
-      tecnicoId: filtros.tecnicoId,
-      desde: filtros.desde,
-      hasta: filtros.hasta,
-      page: filtros.page ?? 0,
-      size: filtros.size ?? 10,
-      sort: filtros.sort ? `${filtros.sort.campo},${filtros.sort.direccion}` : undefined,
-    });
+    return this.api
+      .get<BackendPaginaResultado<BackendTicketResumenDto>>('/tickets', {
+        estado: filtros.estado ? estadoLabelACodigo(filtros.estado) : undefined,
+        prioridadId: filtros.prioridad,
+        categoriaId: filtros.categoriaId,
+        tecnicoId: filtros.tecnicoId,
+        desde: filtros.desde,
+        hasta: filtros.hasta,
+        q: filtros.q,
+        sinAsignar: filtros.sinAsignar,
+        vencido: filtros.vencido,
+        page: filtros.page ?? 0,
+        size: Math.min(filtros.size ?? 10, 100),
+        sort: filtros.sort ? `${filtros.sort.campo},${filtros.sort.direccion}` : undefined,
+      })
+      .pipe(map((pagina) => mapPaginaResultado(pagina, mapTicketResumenDto)));
   }
 
   /**
@@ -107,7 +122,9 @@ export class TicketService {
    * @param id Identificador del ticket.
    */
   detalle(id: string): Observable<Ticket> {
-    return this.api.get<Ticket>(`/tickets/${id}`);
+    return this.api
+      .get<BackendTicketDetalleDto>(`/tickets/${id}`)
+      .pipe(map(mapTicketDetalleDto));
   }
 
   /**
@@ -116,7 +133,15 @@ export class TicketService {
    * @param registro Datos del ticket (sólo el rol Solicitante puede crearlos).
    */
   crear(registro: TicketRegistro): Observable<TicketCreado> {
-    return this.api.post<TicketCreado, TicketRegistro>('/tickets', registro);
+    const body = {
+      titulo: registro.titulo,
+      descripcion: registro.descripcion,
+      categoriaId: Number(registro.categoriaId),
+      prioridadId: Number(registro.prioridadId),
+    };
+    return this.api
+      .post<BackendTicketDetalleDto, typeof body>('/tickets', body)
+      .pipe(map(mapTicketCreadoDto));
   }
 
   /**
@@ -129,9 +154,11 @@ export class TicketService {
    * @param tecnicoId Identificador del técnico responsable.
    */
   asignar(id: string, tecnicoId: string): Observable<Ticket> {
-    return this.api.put<Ticket, { tecnicoId: string }>(`/tickets/${id}/asignacion`, {
-      tecnicoId,
-    });
+    return this.api
+      .put<BackendTicketDetalleDto, { tecnicoId: number }>(`/tickets/${id}/asignacion`, {
+        tecnicoId: Number(tecnicoId),
+      })
+      .pipe(map(mapTicketDetalleDto));
   }
 
   /**
@@ -144,7 +171,24 @@ export class TicketService {
    * @param cambio Estado destino y comentario opcional.
    */
   cambiarEstado(id: string, cambio: CambioEstadoRequest): Observable<Ticket> {
-    return this.api.patch<Ticket, CambioEstadoRequest>(`/tickets/${id}/estado`, cambio);
+    const body: { estado: string; comentario?: string } = {
+      estado: estadoLabelACodigo(cambio.estado ?? cambio.estadoId ?? ''),
+      ...(cambio.comentario ? { comentario: cambio.comentario } : {}),
+    };
+    return this.api
+      .patch<BackendTicketDetalleDto, typeof body>(`/tickets/${id}/estado`, body)
+      .pipe(map(mapTicketDetalleDto));
+  }
+
+  /**
+   * Consulta las transiciones permitidas desde el estado actual (`GET /api/tickets/{id}/transiciones`).
+   *
+   * @param id Identificador del ticket.
+   */
+  transiciones(id: string): Observable<EstadoTicket[]> {
+    return this.api
+      .get<string[]>(`/tickets/${id}/transiciones`)
+      .pipe(map((codigos) => codigos.map((codigo) => estadoCodigoALabel(codigo))));
   }
 
   /**
@@ -157,6 +201,8 @@ export class TicketService {
    * @param motivo Justificación de la reapertura (obligatoria).
    */
   reabrir(id: string, motivo: string): Observable<Ticket> {
-    return this.api.post<Ticket, { motivo: string }>(`/tickets/${id}/reapertura`, { motivo });
+    return this.api
+      .post<BackendTicketDetalleDto, { motivo: string }>(`/tickets/${id}/reapertura`, { motivo })
+      .pipe(map(mapTicketDetalleDto));
   }
 }
